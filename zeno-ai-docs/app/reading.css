@@ -146,3 +146,69 @@
   }
   .wiki-prose pre { font-size: .85rem; }
 }
+
+.wiki-prose[data-topic="programming"] > :is(p, ul, ol) strong {
+  color: var(--topic);
+}
+.step-trace {
+  margin-block: 1.6rem;
+  border-block: 1px solid var(--docs-border);
+  padding-block: 1.1rem;
+  line-height: 1.65;
+  font-size: 1rem;
+}
+.step-trace figcaption { font-weight: 700; color: var(--ink); font-size: 1.1rem; }
+.step-trace > p { margin-top: .25rem; font-size: .92rem; }
+.step-trace ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .6rem;
+  margin-block: .9rem;
+  list-style: none;
+  padding: 0;
+}
+.step-trace button {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .7rem;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--docs-border);
+  cursor: pointer;
+  color: var(--foreground);
+  font-size: .94rem;
+}
+.step-trace button:hover { border-color: var(--topic); }
+.step-trace button[aria-pressed="true"] {
+  box-shadow: inset 0 3px var(--topic);
+  border-color: var(--topic);
+  background: var(--topic-wash);
+  font-weight: 700;
+}
+.step-trace code { color: var(--code-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.step-trace div strong { margin-right: .4rem; color: var(--topic); }
+@media (max-width: 480px) {
+  .step-trace ol { grid-template-columns: 1fr; }
+  .step-trace button { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+}
+
+.console-guide {
+  padding: .75rem 1rem;
+  margin-block: 1rem;
+  background: var(--paper);
+  font-size: .96em;
+}
+.console-guide summary {
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 650;
+}
+.console-guide summary:focus-visible {
+  outline: 3px solid var(--topic);
+  outline-offset: 3px;
+}
+.console-guide ol { padding-left: 1.5rem; list-style: decimal; }
+.console-guide li { margin-top: .7em; }

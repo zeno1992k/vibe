@@ -5,7 +5,31 @@ description: '얕은 복사와 경로 복사, structuredClone을 중첩 객체�
 
 **JavaScript · 기초와 데이터 가공 · 07/21**
 
-수정 창을 열 때 원본을 복사했고 취소할 때는 저장 함수를 부르지 않았습니다. 그런데 목록의 이름까지 바뀐다면 저장 이전에 두 객체가 같은 곳을 가리키는지 확인해야 합니다.
+수정 창에서 이름을 ‘가’에서 ‘나’로 고쳤습니다. 취소를 눌렀는데도 목록 이름이 ‘나’로 남습니다. 저장 버튼을 누르기도 전에 원래 데이터가 바뀐 시점을 찾아봅니다.
+
+<ConsoleGuide />
+
+## 두 이름이 한 곳을 가리킬 수 있습니다
+
+객체(Object)는 이름으로 찾을 수 있는 값을 묶은 것입니다. 그 안에 또 객체를 넣을 수 있습니다. `source.profile.name`은 원본에서 프로필을 찾고, 다시 그 안에서 이름을 읽으라는 뜻입니다.
+
+브라우저 콘솔에서 이 세 줄을 실행합니다. `===`는 객체끼리 비교할 때 정확히 같은 대상을 가리키는지 확인합니다.
+
+```js
+const original = { name: '가' }
+const another = original
+console.log(another === original)
+```
+
+답은 참인 `true`입니다. 객체를 찾아가는 연결을 <strong>참조(Reference)</strong>라고 합니다. 대입 기호 `=`는 여기서 그 연결을 복사했습니다. 새 이름으로 기존 객체를 가리키는 것을 별칭(Alias)이라고 합니다.
+
+```text
+original ─┐
+          ├─→ { name: '가' }
+another  ─┘
+```
+
+`{ ...original }`은 중괄호로 새 객체를 만들고 점 세 개로 항목을 펼쳐 넣습니다. 안쪽의 객체까지 따로 만들지 않는 방식을 얕은 복사(Shallow copy)라고 합니다.
 
 ## 이름을 바꾸기 전 참조 비교
 
@@ -24,6 +48,28 @@ draft.profile.name = '다'
 console.log(source.profile.name, draft.profile.name, deep.profile.name)
 ```
 
+### 안쪽 이름이 바뀌는 순간
+
+`draft`는 저장 전 초안입니다. `profile: { ...source.profile }`이 기존 프로필을 한 번 더 펼쳐 별도 객체로 만듭니다. `deep`은 지원하는 안쪽 값까지 복제하는 깊은 복사(Deep copy)를 사용했습니다.
+
+<StepTrace title="수정 전후 이름 비교" steps={[
+  [
+    "준비",
+    "원본 가 · 초안 가 · 복제본 가",
+    "각 복사본을 먼저 만들어 둡니다. 겉으로 보이는 이름은 모두 같습니다."
+  ],
+  [
+    "shallow 수정",
+    "원본 나 · 초안 가 · 복제본 가",
+    "얕은 복사본의 profile은 원본과 같은 객체입니다. 한쪽을 쓰면 다른 쪽에서도 보입니다."
+  ],
+  [
+    "draft 수정",
+    "원본 나 · 초안 다 · 복제본 가",
+    "초안이 가진 별도 프로필만 바뀝니다. 마지막 출력은 나 다 가입니다."
+  ]
+]} />
+
 첫 줄은 `true false`입니다. 대입은 같은 객체를 가리키는 값을 복사하고, 전개 문법은 바깥 객체를 새로 만듭니다. 두 번째 줄은 `true true`입니다. 안쪽 객체까지 자동으로 새로 만들지는 않습니다.
 
 | 편집 대상 | 원본과 같은 profile인가 | 마지막 이름 |
@@ -37,7 +83,10 @@ console.log(source.profile.name, draft.profile.name, deep.profile.name)
 
 이름만 바꾼다면 `draft`처럼 수정 경로에 있는 객체만 새로 만듭니다. 저장할 때만 목록의 해당 행을 교체하고 취소할 때 초안을 버립니다. 태그까지 편집하려면 `tags: [...source.tags]`도 필요합니다.
 
-`structuredClone`은 순환 참조를 포함한 지원 자료를 복제할 수 있지만 함수나 DOM 노드는 복제하지 못합니다. 사용자 정의 클래스의 프로토타입이나 접근자도 그대로 유지된다고 가정하면 안 됩니다. JSON 왕복은 Date가 문자열로 바뀌고 객체의 undefined 속성이 빠지며 순환 참조에서 실패합니다.
+`structuredClone`은 순환 참조를 포함한 지원 자료를 복제할 수 있지만 함수나 DOM 노드는 복제하지 못합니다. 직접 만든 객체의 공통 기능을 찾는 연결(Prototype)이나, 읽고 쓰는 순간 실행되는 함수(Accessor)까지 보존하는 도구는 아닙니다. 데이터를 글자로 바꿨다가 다시 읽는 JSON 왕복은 Date가 문자열로 바뀌고 객체의 undefined 속성이 빠지며 순환 참조에서 실패합니다.
+
+<Callout type="important">
+  **취소가 되려면** 이름을 쓰기 전에 `draft.profile === source.profile`이 거짓이어야 합니다. 초안을 버려도 원본은 그대로여야 하므로, 화면을 닫는 코드보다 초안을 만드는 줄을 먼저 확인합니다.
+</Callout>
 
 [MDN에서 structuredClone 확인하기](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone) · 2026-12-22
-
