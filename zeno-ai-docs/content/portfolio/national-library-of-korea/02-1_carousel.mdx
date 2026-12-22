@@ -1,0 +1,373 @@
+---
+title: '02-1. 반응형 캐러셀과 이전·다음 버튼 구현하기'
+description: '두 배너의 PC·모바일 이미지를 고르고, 슬라이드 위치와 키보드로 접근할 수 있는 링크를 한 번에 갱신합니다.'
+---
+
+**국립중앙도서관 · Vanilla JavaScript · 2026.12.22**
+
+‘다음’을 한 번 누르면 K-컬처 배너가 사라지고 게임 전시 배너가 보입니다. 이때 Tab으로 배너 링크를 다시 찾아가면 어느 전시가 열려야 할까요?
+
+게임 전시 링크에만 초점이 가야 합니다. 이 동작을 만들 때는 두 가지 선택을 구분했습니다.
+
+- **어떤 이미지를 띄울까?** 브라우저가 화면 폭에 맞춰 PC용과 모바일용 중 하나를 고릅니다.
+- **어떤 링크로 이동할까?** JavaScript가 현재 슬라이드만 조작할 수 있도록 나머지 슬라이드에 `inert`를 설정합니다.
+
+배너를 화면 밖으로 밀어도 링크는 그대로 남습니다. 그래서 슬라이드가 움직이는 모습과 키보드 초점의 이동을 따로 확인해야 합니다.
+
+> 이번 편은 배너 두 장을 수동으로 순환하는 단계까지 다룹니다. 작업자 추정 진도는 약 50%입니다. 페이지 표시, 자동 재생, 정지·재생 제어, 터치와 스와이프는 아직 구현하지 않았습니다.
+
+## 1. 캐러셀을 어디서 조립할까
+
+[1편의 헤더](/portfolio/national-library-of-korea/01_krds-header)와 마찬가지로 HTML 조각은 Nginx가 합칩니다. 스타일과 동작은 별도 파일에 둡니다. 아래 경로는 `frontend/vanilla/` 기준입니다.
+
+| 파일 | 책임 |
+| --- | --- |
+| `index.html` | 본문 위치와 모듈 진입점 지정 |
+| `includes/main/carousel.html` | 두 슬라이드와 링크, 반응형 이미지, 조작 버튼 |
+| `css/common.css` | 최대 콘텐츠 폭, 공통 색과 초점 표시 |
+| `css/main.css` | 한 장의 폭, 잘리는 영역, 화살표 위치, 전환 |
+| `js/main.js` | 헤더와 캐러셀 초기화 |
+| `js/carousel.js` | 현재 순번, 경계 처리, 위치와 상호작용 상태 갱신 |
+
+`index.html`에서 관련 부분만 발췌했습니다.
+
+```html
+<script type="module" src="/js/main.js"></script>
+
+<!-- 본문 안의 조립 위치 -->
+<main id="main-content" tabindex="-1">
+  <!--# include virtual="/includes/main/carousel.html" -->
+</main>
+```
+
+실제 script는 head에 있습니다. 서버가 SSI(Server Side Includes)로 조각을 끼워 넣은 뒤 브라우저가 최종 HTML을 파싱합니다. 일반적인 `type="module"` 스크립트는 async가 없으면 문서 파싱이 끝난 뒤 실행되므로 초기화 시점에 캐러셀을 찾을 수 있습니다.
+
+`js/main.js`의 전체 연결 코드는 네 줄입니다.
+
+```js
+import { initHeader } from "./header.js";
+import { initCarousel } from "./carousel.js";
+
+initHeader();
+initCarousel();
+```
+
+`import`는 다른 파일이 내보낸 함수를 현재 모듈에서 쓸 수 있게 합니다. 실제 초기화는 아래의 괄호가 붙은 호출에서 일어납니다. 두 파일이 각각 자기 영역을 찾으므로 메뉴를 닫는 코드와 배너를 넘기는 코드가 섞이지 않습니다.
+
+## 2. 같은 배너에 이미지가 두 장 필요한 이유
+
+### 축소만 하면 글자까지 작아진다
+
+첫 배너의 PC 원본은 가로 5,167px, 세로 1,783px입니다. 이 이미지를 가로 390px에 그대로 맞추면 높이는 390 × 1,783 ÷ 5,167 ≈ 135px입니다. 같은 가로 폭에 모바일 원본을 넣으면 390 × 1,783 ÷ 1,625 ≈ 428px입니다.
+
+두 계산의 390px은 **이미지가 차지하는 폭**입니다. 페이지 여백을 뺀 실제 렌더링 폭은 화면 전체 너비보다 작을 수 있습니다.
+
+| 배너 | PC 파일과 실제 크기 | 모바일 파일과 실제 크기 |
+| --- | --- | --- |
+| 해설이 있는 K-컬처 | `k-culture-pc.jpg` · 5167 × 1783 | `k-culture-mo.jpg` · 1625 × 1783 |
+| 단종 한국 게임, 다시 켜다 | `game-pc.png` · 1240 × 428 | `game-mo.png` · 390 × 428 |
+
+화면 조건에 맞게 이미지 자원을 고르는 기술을 **반응형 이미지(Responsive Images)**라고 합니다. 같은 구도의 해상도만 바꿀 수도 있고, 이 예처럼 가로형과 세로형으로 구도 자체를 바꿀 수도 있습니다. 후자를 **아트 디렉션(Art Direction)**이라고 합니다.
+
+### picture가 후보를 고르는 순서
+
+`includes/main/carousel.html`의 첫 링크 안에 있는 이미지입니다.
+
+```html
+<picture>
+  <source
+    media="(max-width:48rem)"
+    srcset="/assets/banner/k-culture-mo.jpg"
+    width="1625"
+    height="1783"
+  >
+  <img
+    src="/assets/banner/k-culture-pc.jpg"
+    alt="국립중앙도서관 실감 체험관, 해설이 있는 K-컬처 관람 안내"
+    width="5167"
+    height="1783"
+    fetchpriority="high"
+  >
+</picture>
+```
+
+[MDN의 picture 설명](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture)처럼 브라우저는 위에서부터 사용 가능한 source를 검사합니다. 이 예제에서는 조건을 만족하면 모바일 파일을, 해당되는 source가 없으면 img의 PC 파일을 사용합니다.
+
+| 이름 | 여기서 담당하는 일 |
+| --- | --- |
+| `picture` | 서로 다른 이미지 후보를 한 묶음으로 구성 |
+| `source` | 조건에 맞는 대체 이미지와 크기 정보 제공 |
+| `media` | 후보를 적용할 미디어 조건 지정 |
+| `srcset` | 후보 파일 목록 지정. 이 사례에는 모바일 후보가 하나 |
+| `img` | 실제 표시 요소로서 기본 경로와 대체 텍스트 제공 |
+| `alt` | 이미지 링크의 목적을 텍스트로 전달 |
+
+이미지 두 개를 모두 넣어 놓고 하나를 CSS로 숨기는 구조와 달리, 여기서는 브라우저가 후보를 선택합니다. 선택 결과를 확인할 때는 변하지 않는 `src` 속성보다 `currentSrc`를 읽습니다.
+
+### rem이 같은데 왜 픽셀 계산이 다를까
+
+뷰포트는 페이지를 표시하는 영역입니다. CSS 미디어 쿼리와 source의 media는 이 영역의 폭이 기준점을 지나는지 검사합니다. 이 기준점을 브레이크포인트라고 합니다.
+
+[미디어 쿼리](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media)에서 글자 크기 상대 단위는 작성자가 바꾼 html 글자 크기 대신 초기 글자 크기를 기준으로 합니다. 일반 CSS 선언의 rem은 루트 요소의 계산된 글자 크기를 사용합니다.
+
+| 적용 위치 | 기준이 되는 값의 예 | 계산 |
+| --- | --- | --- |
+| `media="(max-width:48rem)"` | 초기 16px | 48 × 16 = 768px 이하에서 모바일 이미지 |
+| `@media (max-width:84rem)` | 초기 16px | 84 × 16 = 1,344px 이하에서 버튼을 안쪽으로 이동 |
+| `width: 6.4rem` | 루트 10px | 6.4 × 10 = 64px |
+| `width: 4.4rem` | 루트 10px | 4.4 × 10 = 44px |
+
+위 계산은 초기 글자 크기 16px에 KRDS의 루트 크기 62.5%가 적용된 경우입니다. 그래서 48rem을 무조건 480px로 계산하면 이미지 전환 시점을 잘못 예측합니다.
+
+### LCP와 CLS는 각각 무엇을 확인할까
+
+**LCP(Largest Contentful Paint)**는 처음 보이는 영역에서 가장 큰 콘텐츠 후보가 그려지기까지 걸린 시간을 나타냅니다. 첫 배너는 크기가 커서 후보가 될 수 있습니다. `fetchpriority="high"`는 브라우저에 첫 이미지의 요청 우선순위를 높여 달라는 힌트입니다. 둘째 이미지에는 적용하지 않았습니다. 실제 LCP 요소는 [성능 기록에서 확인](https://web.dev/articles/optimize-lcp)해야 합니다.
+
+**CLS(Cumulative Layout Shift)**는 예상치 못한 레이아웃 이동이 얼마나 발생했는지 나타냅니다. 높이를 알 수 없는 큰 이미지가 늦게 도착하면 아래 콘텐츠가 밀릴 수 있습니다. [이미지 공간을 미리 확보](https://web.dev/articles/optimize-cls)할 수 있도록 img와 모바일 source 양쪽에 각 파일의 실제 폭과 높이를 기입했습니다.
+
+수치가 얼마나 개선됐는지는 측정하지 않았습니다. Chrome 개발자 도구에서 캐시 조건을 맞추고 Network의 이미지 요청과 Performance의 LCP 요소, Layout Shifts 기록을 따로 비교해야 합니다.
+
+## 3. 슬라이드가 두 장인데 한 장만 보이는 구조
+
+`includes/main/carousel.html`에서 이미지와 링크를 생략한 뼈대입니다.
+
+```html
+<section class="carousel" aria-label="도서관 주요 소식">
+  <div class="carousel-viewport">
+    <ul class="carousel-list">
+      <li class="carousel-slide"><!-- 첫 링크와 picture --></li>
+      <li class="carousel-slide" inert><!-- 두 번째 링크와 picture --></li>
+    </ul>
+  </div>
+  <button type="button" class="carousel-arrow carousel-prev"
+          aria-label="이전 슬라이드">
+    <i class="svg-icon ico-angle left" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="carousel-arrow carousel-next"
+          aria-label="다음 슬라이드">
+    <i class="svg-icon ico-angle right" aria-hidden="true"></i>
+  </button>
+</section>
+```
+
+`.carousel-viewport`는 화면의 일부만 보여 주는 창이고, 그 안의 목록이 좌우로 움직입니다. 화살표는 창의 형제입니다. 목록 안에 두면 슬라이드와 같이 움직이고, 창 안에 두면 바깥으로 튀어나온 부분이 잘릴 수 있습니다.
+
+### flex가 두 장을 반씩 나눠 갖지 않도록 하기
+
+`css/main.css`에서 슬라이드 폭을 정하는 핵심 규칙입니다.
+
+```css
+.carousel-viewport {
+  overflow: hidden;
+  border-radius: 1.6rem;
+}
+
+.carousel-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform 0.4s ease;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.carousel-slide a,
+.carousel-slide picture {
+  display: block;
+}
+
+.carousel-slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+```
+
+`flex: 0 0 100%`는 세 속성을 줄인 선언입니다.
+
+| 속성 | 값 | 한 장의 폭에 미치는 영향 |
+| --- | --- | --- |
+| flex-grow | 0 | 남는 공간을 배분받아 커지지 않음 |
+| flex-shrink | 0 | 공간이 부족해도 옆 슬라이드와 함께 줄어들지 않음 |
+| flex-basis | 100% | 가로축에서 목록의 사용 가능한 폭 한 칸을 기본 크기로 설정 |
+
+`min-width: 0`은 큰 이미지의 고유 크기가 항목의 자동 최소 폭을 밀어내는 문제를 줄입니다. 이미지는 슬라이드 폭에 맞추고 높이는 비율에 따라 정합니다.
+
+목록의 표시 폭이 1,000px이면 첫 장은 0~1,000px, 두 번째 장은 1,000~2,000px에 놓입니다. 부모의 `overflow: hidden`은 넘친 부분만 가립니다. 이 상태에서도 두 번째 링크는 DOM에 존재합니다.
+
+### 버튼 중심을 배너 경계에 맞추기
+
+`css/main.css`의 위치와 크기 선언을 추렸습니다.
+
+```css
+.carousel { position: relative; }
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6.4rem;
+  height: 6.4rem;
+}
+.carousel-prev { left: -3.2rem; }
+.carousel-next { right: -3.2rem; }
+
+@media (max-width: 84rem) {
+  .carousel-prev { left: 1.6rem; }
+  .carousel-next { right: 1.6rem; }
+}
+
+@media (max-width: 48rem) {
+  .carousel-arrow { width: 4.4rem; height: 4.4rem; }
+}
+```
+
+`top: 50%`는 부모 높이의 절반에 버튼 위쪽을 놓고 `translateY(-50%)`는 버튼 자체 높이의 절반만큼 되돌립니다. 넓은 화면에서 버튼 크기 6.4rem의 절반인 3.2rem을 바깥으로 빼면 버튼 중심이 배너 좌우 끝에 놓입니다.
+
+좁아지면 버튼을 안쪽으로 1.6rem 옮겨 화면 밖으로 잘릴 위험을 줄입니다. 48rem 이하에서는 이미지 구도와 버튼 크기가 함께 바뀝니다.
+
+## 4. 버튼을 누르면 순번과 링크를 같이 바꾸기
+
+`js/carousel.js`에서 구분용 주석만 덜어낸 코드입니다.
+
+```js
+export function initCarousel() {
+  const carousel = document.querySelector(".carousel");
+  if (!carousel) return;
+
+  const list = carousel.querySelector(".carousel-list");
+  const slides = carousel.querySelectorAll(".carousel-slide");
+  const prevButton = carousel.querySelector(".carousel-prev");
+  const nextButton = carousel.querySelector(".carousel-next");
+
+  let currentIndex = 0;
+
+  function moveSlide(index) {
+    currentIndex = index;
+
+    list.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+    slides.forEach((slide, slideIndex) => {
+      slide.inert = slideIndex !== currentIndex;
+    });
+  }
+
+  prevButton.addEventListener("click", () => {
+    if (currentIndex === 0) {
+      moveSlide(slides.length - 1);
+    } else {
+      moveSlide(currentIndex - 1);
+    }
+  });
+
+  nextButton.addEventListener("click", () => {
+    if (currentIndex === slides.length - 1) {
+      moveSlide(0);
+    } else {
+      moveSlide(currentIndex + 1);
+    }
+  });
+
+  moveSlide(0);
+}
+```
+
+마지막 `moveSlide(0)`은 첫 클릭 전에도 화면 위치와 각 항목의 접근 상태를 맞춥니다. 버튼은 목적지 번호만 정하고, 실제 상태 변경은 한 함수에 모았습니다. 이후 페이지 선택 버튼을 붙여도 같은 함수를 호출할 수 있습니다.
+
+### 변수 하나가 기억해야 하는 값
+
+`currentIndex`는 현재 선택한 번호를 저장하는 **상태(State)**입니다. 배열과 같은 0 기반 순번을 써서 첫 장은 0, 마지막 장은 `slides.length - 1`입니다. 두 장이라면 마지막 번호는 2 − 1 = 1입니다.
+
+`const`는 다른 값으로 다시 대입하지 않을 DOM 참조에, `let`은 이동할 때마다 값이 바뀌는 순번에 썼습니다. `const list`의 스타일을 바꿀 수 있는 이유는 list 변수 자체를 다른 요소로 교체하지 않기 때문입니다. [const와 속성 변경](/programming/javascript/02_const-binding)에서 같은 원리를 볼 수 있습니다.
+
+`if (!carousel) return`은 캐러셀이 없는 페이지에서 초기화를 멈추는 **가드 절(Guard Clause)**입니다. 현재는 루트가 있으면 내부 목록, 버튼 두 개와 슬라이드도 존재한다는 전제입니다. 빈 목록이나 여러 캐러셀을 처리하는 범용 컴포넌트까지 구현한 상태는 아닙니다.
+
+### 다음을 한 번 눌렀을 때
+
+1. 브라우저가 클릭 이벤트에 등록해 둔 함수를 호출합니다. 이처럼 호출할 시점을 다른 코드에 맡긴 함수를 **콜백(Callback)**이라고 합니다.
+2. 현재 0은 마지막 번호 1과 다르므로 `moveSlide(0 + 1)`을 호출합니다. 함수 선언의 `index`는 **매개변수**, 실제로 전달한 1은 **인자**입니다.
+3. `currentIndex`가 1이 됩니다. 백틱 안에 계산 결과를 끼워 넣는 **템플릿 리터럴**이 `translateX(-100%)`라는 CSS 값을 만듭니다.
+4. `forEach`가 각 슬라이드와 그 순번을 콜백에 넘깁니다. 첫 장은 0과 1이 다르므로 inert가 true, 둘째 장은 둘 다 1이므로 false입니다.
+
+초기화 함수가 끝난 뒤에도 버튼의 콜백이 `currentIndex`와 `moveSlide`를 읽을 수 있는 이유는 선언된 바깥 환경을 계속 참조하는 **클로저(Closure)** 때문입니다. 클릭 함수 안에서 매번 0으로 초기화하면 이전 위치를 기억할 수 없습니다. [검색 디바운스의 타이머](/programming/javascript/09_debounce)도 같은 방식으로 상태를 보존합니다.
+
+### 이동 거리는 무엇의 100%인가
+
+[translateX의 백분율](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/transform-function/translateX)은 변환되는 요소의 기준 상자 폭을 따릅니다. 여기서는 목록 자체가 한 장 폭이고 그 안의 자식들이 바깥으로 넘칩니다. 목록을 별도로 200%로 넓히면 지금의 계산이 맞지 않게 됩니다.
+
+목록 폭이 1,000px일 때 1번으로 이동하면 −1 × 100% = −1,000px입니다. `transform`은 도착 위치를 정하고 `transition: transform 0.4s ease`는 현재 위치에서 도착 위치까지의 변화를 그립니다.
+
+| 조작 | 순번 | 최종 위치 | 첫 장 inert | 둘째 장 inert |
+| --- | ---: | ---: | --- | --- |
+| 최초 진입 | 0 | 0% | false | true |
+| 다음 | 1 | −100% | true | false |
+| 다시 다음 | 0 | 0% | false | true |
+| 이전 | 1 | −100% | true | false |
+
+코드는 0일 때 `-0%` 문자열을 만들지만 이동량은 0입니다. 위 표는 12월 22일 Chrome에서 확인한 전환 순서를 정리한 것입니다. 첫 장과 마지막 장을 연결하는 것은 **순번의 순환**입니다. 복제 슬라이드를 이어 붙여 같은 방향으로 끊김 없이 흐르는 방식까지 구현한 것은 아닙니다.
+
+## 5. 숨긴 링크가 Tab 순서에 남지 않도록 하기
+
+### 화면에서 가리기와 조작 막기
+
+`overflow: hidden`은 그려지는 범위를 제한합니다. 키보드의 다음 초점 후보를 결정하지는 않습니다. 그래서 초기 HTML의 두 번째 항목에는 `inert`를 넣고 이동할 때마다 모든 항목의 상태를 다시 계산했습니다.
+
+| 기능 | 적용 위치 | 역할 |
+| --- | --- | --- |
+| `aria-label` | 영역과 이전·다음 버튼 | ‘도서관 주요 소식’, ‘이전 슬라이드’처럼 조작 목적을 전달 |
+| `aria-hidden="true"` | 버튼 안의 장식 아이콘 | 중복되는 그림 정보를 접근성 트리에서 제외 |
+| `inert` | 비활성 슬라이드 전체 | 하위 링크의 Tab 접근과 일반 사용자 클릭을 막고 접근성 트리에서 제외 |
+| `alt` | 각 이미지 | 배너가 전달하는 행사 내용과 연결 목적을 설명 |
+
+[HTML의 inert 속성](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert)은 하위 요소에도 적용됩니다. `aria-hidden`만으로는 키보드 초점을 차단할 수 없습니다. 반대로 조작 버튼까지 inert 영역 안에 넣으면 다음 배너로 이동할 수 없게 됩니다.
+
+버튼을 누른 뒤에는 버튼에 초점을 유지해야 같은 동작을 연달아 실행하기 쉽습니다. 지금은 새 순번을 따로 읽어 주는 상태 영역이 없어, 다음 작업에서 현재 위치 안내와 함께 검토할 부분입니다.
+
+### 움직임 줄이기
+
+`css/main.css`의 끝에 다음 규칙이 있습니다.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .carousel-list {
+    transition: none;
+  }
+}
+```
+
+움직임 줄이기를 선호하는 환경에서는 0.4초 이동 효과가 사라집니다. 클릭으로 순번을 바꾸고 링크를 전환하는 기능은 그대로입니다. 같은 선택자의 기본 스타일 뒤에 선언해서 조건이 맞을 때 전환 설정을 덮어씁니다.
+
+현재 작업에서 확인한 것은 CSS 규칙과 일반 환경의 순환 동작입니다. 운영체제의 움직임 줄이기 설정을 실제로 바꾼 상태에서의 확인과 화면낭독기 검증은 남아 있습니다.
+
+## 6. 화면에서 다시 확인하는 방법
+
+도서관 포트폴리오를 실행한 브라우저의 개발자 도구 콘솔에서 아래 코드를 실행합니다. 이 코드는 상태를 읽기 위한 진단용이며 실제 `carousel.js`에는 넣지 않았습니다.
+
+```js
+console.table(
+  [...document.querySelectorAll(".carousel-slide")].map((slide, index) => ({
+    index,
+    inert: slide.inert,
+    image: slide.querySelector("img").currentSrc.split("/").pop(),
+    width: slide.getBoundingClientRect().width
+  }))
+);
+console.log(document.querySelector(".carousel-list").style.transform);
+```
+
+초기 글자 크기가 16px인 환경에서는 769px과 768px을 오가며 `image`가 PC 파일에서 모바일 파일로 바뀌는지 확인합니다. 이후 같은 화면 폭에서 이전·다음을 누르고 다시 실행합니다. **폭 변경은 이미지 후보를 바꾸고 버튼 클릭은 활성 번호를 바꿉니다.** 한 번에 한 조건만 바꿔야 원인을 구별하기 쉽습니다.
+
+키보드로는 활성 배너 링크와 두 버튼에만 순서대로 도달하는지, 배너 테두리를 자르는 영역 안에서도 초점선이 보이는지 확인합니다. 링크는 실제 도서관 안내 페이지로 연결되므로 상태를 점검할 때는 이동 버튼만 사용해도 됩니다.
+
+## 7. 2-2편에서 이어갈 범위
+
+다음 작업 순서는 모바일 헤더와 전체메뉴를 먼저 정리한 뒤 캐러셀을 마무리하는 것입니다.
+
+- **현재 순번과 페이지네이션**은 `currentIndex + 1`을 사용해 첫 화면을 `1 / 2`로 표시하고 직접 선택 버튼도 `moveSlide`로 연결할 예정입니다.
+- **자동 재생과 정지**는 `setInterval()`이 돌려준 타이머 ID를 보관하고 `clearInterval()`로 중복 실행을 막는 구조를 검토합니다. 전환 효과를 지우는 CSS만으로 JavaScript 타이머가 멈추지는 않습니다.
+- **터치와 접근성**은 좌우 스와이프와 세로 스크롤을 구별하고, 스와이프가 어려운 사람도 계속 버튼으로 이동할 수 있게 점검할 예정입니다.
+
+[W3C 캐러셀 설계 지침](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)을 기준으로 자동 재생 중 키보드 초점이 들어오면 정지하고 사용자가 재생을 요청하기 전에는 다시 시작하지 않는 동작도 확인할 계획입니다.

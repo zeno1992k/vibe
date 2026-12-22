@@ -1,0 +1,46 @@
+---
+title: '16. JavaScript와 브라우저 API의 경계'
+description: 'Array, document, fetch, navigator의 제공 주체를 구분합니다.'
+---
+
+**JavaScript · 브라우저와 기기 API · 16/21**
+
+Node.js에서도 fetch가 실행된다면 브라우저에서 실행 중이라고 판단해도 될까요? 1편에서 본 실행 환경 차이를 이번에는 실제 기능 선택에 적용합니다.
+
+## 실행 가능한 기능부터 살피기
+
+일반 웹 페이지 콘솔과 Node.js에서 실행합니다. 네트워크 요청은 보내지 않습니다.
+
+```js
+console.table({
+  Array: typeof Array,
+  document: typeof document,
+  fetch: typeof fetch,
+  navigator: typeof navigator
+})
+console.log(typeof globalThis.document?.createElement === 'function')
+```
+
+`globalThis`는 현재 환경의 전역 객체에 접근하는 공통 이름입니다. 마지막 줄은 필요한 DOM 메서드가 실제로 있는지 확인합니다.
+
+| 이름 | 일반 페이지 예상 | Node.js 26.15.0 | 제공 주체 |
+| --- | --- | --- | --- |
+| Array | function | function | ECMAScript 내장 생성자 |
+| document | object | undefined | 웹 문서를 가진 환경 |
+| fetch | function | function | HTTP 요청 기능을 구현한 런타임 |
+| navigator | object | object | 각 환경이 지원하는 정보와 기능 |
+
+## API라는 말이 가리키는 범위
+
+API(Application Programming Interface)는 다른 기능을 호출하는 약속입니다. 배열 인스턴스의 `Array.prototype.map` 메서드도, 원격 서비스의 예약 조회 주소도 인터페이스입니다. 호출 경계와 실패 조건이 다릅니다.
+
+예약 목록의 변환은 배열 메서드, 전송은 fetch, 화면 생성은 DOM이 담당합니다. 이 셋을 분리하면 화면이 없는 환경에서도 변환 로직을 검증할 수 있습니다.
+
+## 플랫폼이 바뀔 때
+
+Node.js는 파일과 소켓을 다루는 모듈을 제공합니다. 운영체제에는 Win32나 Cocoa 같은 인터페이스가 있고 모바일 앱은 기기용 개발 도구 모음(SDK)을 사용합니다. React Native는 네이티브 기능과 연동하고 Electron은 Chromium과 Node.js를 함께 활용합니다.
+
+설치형 웹앱(PWA)에서도 기능마다 권한과 지원 조건은 다릅니다. navigator의 존재만으로 카메라나 클립보드 사용 가능 여부를 결정하면 안 됩니다.
+
+[MDN에서 Fetch API 확인하기](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) · 2026-12-22
+

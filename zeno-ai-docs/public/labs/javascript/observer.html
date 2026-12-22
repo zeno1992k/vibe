@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>목록 끝에서 한 번씩 더 불러오기 | JavaScript 실습</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<main>
+<a href="/programming/javascript/18_observer">← 18편 본문으로</a>
+<h1>목록 끝에서 한 번씩 더 불러오기</h1>
+
+<div id="box" tabindex="0" role="region" aria-label="예약 목록"
+     style="max-height:12rem;overflow:auto">
+  <ol id="rows"></ol>
+  <div id="end" style="height:1px"></div>
+</div>
+<button id="more">더 보기</button>
+<p role="status" id="status"></p>
+<script>
+const box = document.querySelector('#box')
+const rows = document.querySelector('#rows')
+const more = document.querySelector('#more')
+const message = document.querySelector('#status')
+let page = 0, calls = 0, loading = false
+async function load() {
+  if (loading || page >= 3) return
+  loading = true
+  more.setAttribute('aria-disabled', 'true')
+  message.textContent = '요청 ' + (++calls) + ' 진행 중'
+  try {
+    await new Promise(resolve => setTimeout(resolve, 400))
+    for (let i = 1; i <= 12; i++) {
+      const li = document.createElement('li')
+      li.textContent = '예약 ' + (page * 12 + i)
+      rows.append(li)
+    }
+    page++
+    message.textContent = page + '쪽 · 요청 ' + calls + '회'
+    if (page === 3) {
+      observer?.disconnect()
+      message.textContent += ' · 마지막 페이지'
+    }
+  } finally {
+    loading = false
+    more.setAttribute('aria-disabled', String(page >= 3))
+  }
+}
+const observer = typeof IntersectionObserver === 'function'
+  ? new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) load()
+    }, { root: box })
+  : null
+more.addEventListener('click', load)
+observer?.observe(document.querySelector('#end'))
+load()
+</script>
+</main>
+</body>
+</html>

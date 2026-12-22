@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Worker로 계산을 옮기면 클릭이 빨라질까? | JavaScript 실습</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<main>
+<a href="/programming/javascript/19_worker">← 19편 본문으로</a>
+<h1>Web Worker로 계산을 옮기면 클릭이 빨라질까?</h1>
+
+<button id="main">메인에서 합산</button>
+<button id="worker">Worker에서 합산</button>
+<button id="probe">클릭 지연 측정</button>
+<p id="result" role="status"></p>
+<p id="lag" role="status"></p>
+<script>
+function sum() {
+  const data = new Uint32Array(1000000).fill(1)
+  let total = 0
+  for (let round = 0; round < 80; round++) {
+    for (const n of data) total += n
+  }
+  return total
+}
+const result = document.querySelector('#result')
+let busy = false
+function run(useWorker) {
+  if (busy) return
+  busy = true
+  result.textContent = '계산 중'
+  const start = performance.now()
+  function done(value) {
+    busy = false
+    const ms = Math.round(performance.now() - start)
+    result.textContent = value + ' · 전체 ' + ms + 'ms'
+  }
+  if (!useWorker) return done(sum())
+  const source = 'postMessage((' + sum.toString() + ')())'
+  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+  let worker
+  function finish(value) {
+    worker?.terminate()
+    URL.revokeObjectURL(url)
+    done(value)
+  }
+  try {
+    worker = new Worker(url)
+    worker.onmessage = event => finish(event.data)
+    worker.onerror = () => finish('Worker 실행 실패')
+  } catch {
+    finish('Worker 생성 불가')
+  }
+}
+document.querySelector('#main').onclick = () => run(false)
+document.querySelector('#worker').onclick = () => run(true)
+document.querySelector('#probe').onclick = event => {
+  const delay = Math.round(performance.now() - event.timeStamp)
+  document.querySelector('#lag').textContent = '클릭 처리까지 약 ' + delay + 'ms'
+}
+</script>
+</main>
+</body>
+</html>

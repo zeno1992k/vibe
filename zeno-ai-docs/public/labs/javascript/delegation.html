@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동적으로 추가한 삭제 버튼에 이벤트 연결하기 | JavaScript 실습</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<main>
+<a href="/programming/javascript/17_delegation">← 17편 본문으로</a>
+<h1>동적으로 추가한 삭제 버튼에 이벤트 연결하기</h1>
+
+<button id="add">예약 추가</button>
+<ul id="list"></ul>
+<p id="log" role="status"></p>
+<script>
+const list = document.querySelector('#list')
+const add = document.querySelector('#add')
+let seq = 0
+add.addEventListener('click', () => {
+  const row = document.createElement('li')
+  const button = document.createElement('button')
+  button.dataset.id = String(++seq)
+  button.textContent = '예약 ' + seq + ' 삭제 '
+  const icon = document.createElement('span')
+  icon.textContent = '×'
+  icon.setAttribute('aria-hidden', 'true')
+  button.append(icon)
+  row.append(button)
+  list.append(row)
+  document.querySelector('#log').textContent = '예약 ' + seq + ' 추가'
+})
+list.addEventListener('click', event => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest('button[data-id]')
+  if (!button || !list.contains(button)) return
+  const row = button.parentElement
+  const next = row.nextElementSibling ?? row.previousElementSibling
+  const trace = event.target.tagName + ' → ' + event.currentTarget.tagName
+  document.querySelector('#log').textContent =
+    '예약 ' + button.dataset.id + ' 삭제 · ' + trace
+  row.remove()
+  const focusTo = next?.querySelector('button') ?? add
+  focusTo.focus()
+})
+</script>
+</main>
+</body>
+</html>

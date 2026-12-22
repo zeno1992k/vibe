@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복사 버튼과 실패 안내 구현하기 | JavaScript 실습</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<main>
+<a href="/programming/javascript/21_clipboard">← 21편 본문으로</a>
+<h1>복사 버튼과 실패 안내 구현하기</h1>
+<p>복사를 누르면 클립보드가 가상 번호로 교체됩니다. 모의 실험은 클립보드를 변경하지 않습니다.</p>
+<label for="code">예약 번호</label>
+<input id="code" value="DEMO-007" readonly>
+<label><input id="deny" type="checkbox">권한 거부 모의 실험</label>
+<button id="copy">복사</button>
+<p role="status" id="message"></p>
+<script>
+const code = document.querySelector('#code')
+const message = document.querySelector('#message')
+document.querySelector('#copy').addEventListener('click', async () => {
+  try {
+    if (document.querySelector('#deny').checked) {
+      throw new DOMException('모의 거부', 'NotAllowedError')
+    }
+    if (!navigator.clipboard?.writeText) throw new Error('미지원')
+    await navigator.clipboard.writeText(code.value)
+    message.textContent = '예약 번호를 복사했습니다.'
+  } catch {
+    code.focus()
+    code.select()
+    message.textContent = '자동 복사 실패. 선택된 번호를 직접 복사해 주세요.'
+  }
+})
+</script>
+</main>
+</body>
+</html>

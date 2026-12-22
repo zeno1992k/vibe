@@ -1,0 +1,50 @@
+---
+title: '11. 두 인스턴스는 같은 메서드를 쓸까?'
+description: '프로토타입에서 공유하는 메서드와 인스턴스별 비공개 상태를 비교합니다.'
+---
+
+**JavaScript · 함수와 객체 설계 · 11/21**
+
+서로 다른 두 계좌의 입금 함수가 같은 함수라면 잔액도 공유될까요? 객체에서 메서드를 찾는 위치와 메서드가 읽는 값을 각각 확인합니다.
+
+## 함수와 잔액을 따로 비교하기
+
+브라우저 콘솔이나 Node.js에서 실행하는 가상 계좌입니다.
+
+```js
+class Account {
+  #balance = 0
+  static currency = 'KRW'
+  deposit(amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new RangeError()
+    this.#balance += amount
+  }
+  get balance() { return this.#balance }
+}
+class Savings extends Account {}
+const a = new Savings()
+const b = new Savings()
+a.deposit(1000)
+console.log(a.deposit === b.deposit, Object.hasOwn(a, 'deposit'))
+console.log(a.balance, b.balance, Account.currency)
+const view = Object.freeze({ style: { unit: '원' } })
+view.style.unit = 'KRW'
+console.log(view.style.unit)
+```
+
+출력은 `true false`, `1000 0 KRW`, `KRW`입니다. 조회 순서는 a 자신 → Savings.prototype → Account.prototype입니다. 두 인스턴스 모두 같은 deposit을 찾지만 호출할 때의 this가 다릅니다.
+
+`#balance`는 클래스 내부에서 다루는 비공개 필드이고 `static`은 클래스 자체의 속성입니다. 자식 생성자를 직접 작성한다면 this를 사용하기 전에 `super()`로 부모 초기화를 수행합니다. 계좌와 무관한 출력 형식까지 상속 계층에 넣기보다는 별도 표시 함수를 조합할 수 있습니다.
+
+## 잠금의 깊이
+
+| 일반 데이터 속성 기준 | 새 속성 추가 | 기존 속성 삭제 | 값 변경 |
+| --- | --- | --- | --- |
+| preventExtensions | 불가 | 설정에 따름 | 설정에 따름 |
+| seal | 불가 | 불가 | 설정에 따름 |
+| freeze | 불가 | 불가 | 불가 |
+
+동결한 대상은 바깥 view입니다. 내부 style은 별도 객체이므로 unit을 바꿀 수 있습니다. 실제 금액 처리에는 누적 범위와 요청 권한 검증이 추가로 필요합니다.
+
+[MDN에서 클래스 확인하기](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes) · 2026-12-22
+

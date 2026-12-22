@@ -1,0 +1,57 @@
+---
+title: '21. 복사 버튼과 실패 안내 구현하기'
+description: '클립보드에 쓸 수 없는 상황에서도 예약 번호를 직접 선택할 수 있게 만듭니다.'
+---
+
+**JavaScript · 브라우저와 기기 API · 21/21**
+
+복사 버튼을 누르자마자 ‘완료’라고 표시하면 브라우저가 요청을 거부했을 때 잘못된 안내가 남습니다. 성공 메시지는 어느 시점에 표시해야 할까요?
+
+## 실제 복사와 모의 실패 분리하기
+
+[복사 버튼과 실패 안내 구현하기 실습 열기](/labs/javascript/clipboard.html) · 아래 코드를 `clipboard.html`의 본문에 넣고 로컬 서버에서 열어도 됩니다.
+
+**복사**를 누르면 현재 클립보드가 가상 번호로 교체됩니다. 기존 값을 보존하려면 모의 실패를 먼저 선택합니다.
+
+```html
+<label for="code">예약 번호</label>
+<input id="code" value="DEMO-007" readonly>
+<label><input id="deny" type="checkbox">권한 거부 모의 실험</label>
+<button id="copy">복사</button>
+<p role="status" id="message"></p>
+<script>
+const code = document.querySelector('#code')
+const message = document.querySelector('#message')
+document.querySelector('#copy').addEventListener('click', async () => {
+  try {
+    if (document.querySelector('#deny').checked) {
+      throw new DOMException('모의 거부', 'NotAllowedError')
+    }
+    if (!navigator.clipboard?.writeText) throw new Error('미지원')
+    await navigator.clipboard.writeText(code.value)
+    message.textContent = '예약 번호를 복사했습니다.'
+  } catch {
+    code.focus()
+    code.select()
+    message.textContent = '자동 복사 실패. 선택된 번호를 직접 복사해 주세요.'
+  }
+})
+</script>
+```
+
+`writeText`가 반환한 Promise가 이행된 뒤에만 성공 문구를 씁니다. 실패하면 읽기 전용 입력칸으로 초점을 보내고 번호를 선택합니다. 상태 영역은 처음부터 만들어 두고 텍스트만 갱신합니다.
+
+## 실패 경로 먼저 확인하기
+
+1. 모의 실험을 선택한 뒤 Tab으로 복사 버튼에 이동하고 Enter를 누릅니다.
+2. 선택된 번호가 `DEMO-007`인지, 안내가 자동 복사 실패를 알리는지 확인합니다. 이 경로에서는 클립보드에 쓰기 전에 예외가 발생합니다.
+3. 실제 복사를 원하는 경우에만 체크를 해제하고 실행합니다. HTTPS나 로컬 보안 컨텍스트에서도 브라우저 정책과 사용자 조작 조건에 따라 거부될 수 있습니다.
+
+## 브라우저가 제공하는 권한의 범위
+
+위치는 Geolocation, 사용자 인증은 WebAuthn, 지원 장치 연결은 Web Bluetooth와 WebUSB가 담당합니다. 위치 정보가 항상 GPS에서 오는 것은 아닙니다. 파일 선택으로 받은 File 객체를 읽는 것과 별도 승인을 받아 파일을 수정하는 File System Access 기능도 다릅니다.
+
+모두 API 존재 여부와 실제 사용 성공을 분리해야 합니다. 실패 시 사용자가 직접 작업을 이어 갈 방법을 남기는 것이 복사 버튼과 공통된 설계 기준입니다.
+
+[MDN에서 Clipboard.writeText 확인하기](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) · 2026-12-22
+

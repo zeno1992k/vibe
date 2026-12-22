@@ -1,0 +1,148 @@
+/* 홈의 분야와 해당 문서에 같은 강조색을 쓴다. */
+[data-topic] {
+  --topic: var(--zeno-brand-strong);
+  --topic-wash: color-mix(in srgb, var(--topic) 7%, var(--background));
+}
+[data-topic="programming"] { --topic: #915100; }
+[data-topic="software"] { --topic: #235bbe; }
+[data-topic="infra"] { --topic: #086581; }
+[data-topic="ai"] { --topic: #7741ae; }
+[data-topic="portfolio"] { --topic: #00705f; }
+.dark [data-topic="programming"] { --topic: #ffc676; }
+.dark [data-topic="software"] { --topic: #96bcff; }
+.dark [data-topic="infra"] { --topic: #79d9ef; }
+.dark [data-topic="ai"] { --topic: #d2afff; }
+.dark [data-topic="portfolio"] { --topic: #6be1c8; }
+
+.wiki-prose {
+  --ink: #162237;
+  --code-ink: #65369b;
+  --paper: #f6f8fb;
+  max-width: 46rem;
+  margin-inline: auto;
+  font-family: Pretendard, system-ui, sans-serif;
+  font-size: clamp(1rem, .95rem + .16vw, 1.0625rem);
+  color: var(--foreground);
+  line-height: 1.85;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.dark .wiki-prose {
+  --ink: #fafaff;
+  --code-ink: #dbbaff;
+  --paper: #20232d;
+}
+
+.wiki-prose > :is(h1,h2,h3,h4) {
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.wiki-prose > h1 {
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  margin: 1.4rem 0 1rem;
+}
+
+.wiki-prose > h2 {
+  margin: 3.2rem 0 1.1rem;
+  padding: 0 0 0 .65em;
+  border: 0;
+  border-inline-start: .16em solid var(--topic);
+  font-size: clamp(1.32rem, 2vw, 1.6rem);
+}
+
+.wiki-prose > h3 {
+  margin: 2.15rem 0 .8rem;
+  font-size: 1.23rem;
+}
+
+.wiki-prose > :is(p,ul,ol),
+.wiki-prose > :is(ul,ol) :is(p,li),
+.wiki-prose > blockquote p {
+  line-height: inherit;
+  text-wrap: pretty;
+}
+
+.wiki-prose > :is(p,ul,ol) { margin-block: 1em; }
+.wiki-prose > :is(ul,ol) li + li { margin-top: .42em; }
+.wiki-prose > :is(ul,ol) li::marker { color: var(--topic); }
+.wiki-prose > :is(p,ul,ol) strong { color: var(--ink); font-weight: 700; }
+
+.wiki-prose > h1 + p:has(> strong:only-child) {
+  margin: 0 0 1.6rem;
+  font-size: .92rem;
+  line-height: 1.6;
+}
+.wiki-prose > h1 + p > strong:only-child { color: var(--topic); }
+
+.wiki-prose > blockquote {
+  margin-block: 1.6rem;
+  padding: .95rem 1.15rem;
+  border-left: 3px solid var(--topic);
+  background: var(--topic-wash);
+  color: var(--foreground);
+  font-size: .96em;
+  line-height: 1.75;
+  font-style: normal;
+}
+
+.wiki-prose :not(pre) > code.nextra-code {
+  padding: .1em .32em;
+  background: color-mix(in srgb, var(--code-ink) 8%, var(--background));
+  color: var(--code-ink);
+  font-size: .88em;
+  border: none;
+  box-shadow: none;
+}
+
+.wiki-prose div.nextra-code { margin-block: 1.35rem; }
+.wiki-prose pre {
+  background-color: var(--paper);
+  font-size: .9rem;
+  line-height: 1.75;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 2;
+}
+
+.wiki-prose table {
+  margin-block: 1.4rem;
+  font-size: .94em;
+  line-height: 1.65;
+}
+.wiki-prose table :is(th,td) {
+  padding: .72em .9em;
+  border-color: var(--docs-border);
+  text-align: left;
+  vertical-align: top;
+}
+.wiki-prose table th {
+  color: var(--topic);
+  background: var(--topic-wash);
+  font-weight: 700;
+}
+.wiki-prose table tbody tr:nth-child(even) { background: var(--paper); }
+
+@media (max-width: 767.98px) {
+  /* 복사 버튼과 경로가 한 줄을 나누면 각 링크가 한 글자만 남는다. */
+  .docs-breadcrumb {
+    clear: both;
+    padding-top: .8rem;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-bottom: 1rem;
+  }
+  .docs-breadcrumb-item:has([aria-current="page"]) { display: none; }
+  .wiki-prose > h1 { margin-top: 1rem; }
+  .wiki-prose > h2 { margin-top: 2.4rem; }
+  .wiki-prose table :is(th,td) { padding: .6em; }
+  .wiki-prose table:has(thead tr > :last-child:nth-child(2)) :is(th,td) {
+    min-width: 6rem;
+    white-space: normal;
+  }
+  .wiki-prose pre { font-size: .85rem; }
+}

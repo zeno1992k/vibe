@@ -1,0 +1,413 @@
+---
+title: '01. KRDS 헤더와 키보드로 여닫는 메가 메뉴'
+description: '국립중앙도서관 학습용 포트폴리오에서 KRDS 헤더를 구성하고 메가 메뉴의 너비와 키보드 초점 문제를 해결한 과정입니다.'
+---
+
+**국립중앙도서관 · Vanilla JavaScript · 2026.12.21–22**
+
+‘자료검색’을 열고 `Tab` 키로 ‘Web DB’까지 이동해 봅니다. 초점은 이미 하위 링크에 있는데, ‘자료검색’ 아래의 선은 왜 그대로 남겨 둘까요?
+
+- **자료검색 아래의 선**은 지금 펼쳐진 메뉴를 가리킵니다.
+- **Web DB를 둘러싼 점선**은 지금 `Enter`를 누르면 열릴 링크를 가리킵니다.
+
+두 표시를 구분하면 키보드로 이동하면서도 어느 메뉴 안에 있는지 알 수 있습니다.
+
+첫날에는 로고와 보조 링크, 주메뉴를 배치하고 헤더를 별도 HTML로 분리했습니다. 둘째 날에는 메뉴를 세 단계로 확장하면서 배경의 폭, 초점의 위치, 메뉴가 닫히는 조건을 각각 다뤘습니다.
+
+> [국립중앙도서관](https://www.nl.go.kr/)을 참고해 만든 개인 학습용 포트폴리오입니다. 현재 범위는 PC 헤더와 일부 하위 메뉴까지입니다. 전체 하위 메뉴와 모바일 전용 전체메뉴는 남아 있습니다.
+
+## 1. 브라우저에 도착하기 전의 HTML
+
+### Docker에서 Nginx까지
+
+프로젝트 루트의 `compose.yaml`에서 실제로 사용하는 서비스입니다.
+
+```yaml
+services:
+  vanilla:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8100:80"
+    volumes:
+      - ./frontend/vanilla:/usr/share/nginx/html:ro
+      - ./assets:/usr/share/nginx/html/assets:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+```
+
+브라우저가 `http://127.0.0.1:8100/`을 요청하면 Docker가 컨테이너의 80번 포트로 연결합니다. 앞의 127.0.0.1은 로컬 루프백 주소입니다. 주소 뒤 8100은 이 포트폴리오의 포트이고, 지금 읽는 위키의 개발 포트는 별개입니다.
+
+`volumes`의 각 줄은 내 컴퓨터의 경로와 컨테이너 안의 경로를 연결합니다. `ro`는 컨테이너 쪽에서 읽기 전용이라는 뜻입니다. 로컬에서 수정한 HTML은 연결된 디렉터리를 통해 Nginx가 읽습니다.
+
+| 로컬 파일 | 역할 |
+| --- | --- |
+| `nginx.conf` | 문서 루트와 HTML 조합 방식 설정 |
+| `frontend/vanilla/index.html` | 페이지 정보, 스타일, 스크립트, 조각을 끼울 위치 |
+| `frontend/vanilla/includes/header.html` | 마스트헤드와 헤더의 실제 마크업 |
+| `frontend/vanilla/css/common.css` | 색상, 공통 너비, 박스 모델과 초점 |
+| `frontend/vanilla/css/header.css` | 메뉴의 배치와 상태별 표현 |
+| `frontend/vanilla/js/header.js` | 메뉴 바깥의 동작과 Esc 처리 |
+
+이하 프런트엔드 파일 경로는 `frontend/vanilla/`를 기준으로 적습니다.
+
+### HTML을 분리해도 헤더가 먼저 보이는 이유
+
+루트의 `nginx.conf`는 서버에서 조각을 합치는 SSI(Server Side Includes)를 켭니다.
+
+```nginx
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    ssi on;
+}
+```
+
+[NGINX SSI 모듈](https://nginx.org/en/docs/http/ngx_http_ssi_module.html)은 응답을 보내는 과정에서 지시문을 처리합니다. `index.html`의 본문은 다음과 같습니다.
+
+```html
+<div id="krds-skip-link">
+  <a href="#main-content">본문 바로가기</a>
+</div>
+
+<!--# include virtual="/includes/header.html" -->
+
+<main id="main-content" tabindex="-1">
+  <!--# include virtual="/includes/main/carousel.html" -->
+</main>
+```
+
+`virtual`은 서버가 해석하는 URI입니다. 브라우저는 이미 헤더와 캐러셀이 합쳐진 HTML을 받습니다. 별도 빌드나 브라우저의 추가 fetch 없이 조각을 나눠 관리할 수 있습니다. 반면 파일 탐색기에서 index.html을 직접 열면 SSI 지시문은 주석으로 남습니다.
+
+### 화면이 안 열릴 때와 일부만 빠질 때
+
+두 번의 오류는 확인해야 할 위치가 달랐습니다.
+
+| 관찰한 증상 | 원인 | 처리와 확인 |
+| --- | --- | --- |
+| 12월 21일 컨테이너가 Created에 머물고 8100 연결이 거부됨 | 실제 설정 파일은 하위 폴더에 있었고 루트의 동명 디렉터리를 컨테이너의 설정 파일 자리에 연결함 | 루트에 실제 `nginx.conf` 파일을 두고 Compose 연결을 맞춘 뒤 실행 상태와 응답 확인 |
+| 12월 22일 페이지 응답에 404 내용이 섞임 | SSI가 참조한 조각이 해당 경로에 없었음 | 캐러셀 조각을 준비하고 조립된 HTML에 오류 본문이 남지 않았는지 확인 |
+
+프로젝트 루트에서 실행할 때의 점검 명령입니다.
+
+```bash
+docker compose up -d vanilla
+docker compose ps
+docker compose exec vanilla nginx -t
+curl -i http://127.0.0.1:8100/
+```
+
+첫 줄은 Vanilla 서비스만 백그라운드에서 시작합니다. `ps`는 실행 상태, `nginx -t`는 설정 유효성, 마지막 줄은 HTTP 상태와 실제 본문을 보여 줍니다. **바깥 요청이 200이어도 내부 조각이 정상이라는 보장은 없습니다.** 응답에서 `krds-header`와 `carousel-list`, 404 문구를 함께 찾습니다.
+
+## 2. KRDS 위에 프로젝트의 의미 더하기
+
+[KRDS](https://www.krds.go.kr/)는 대한민국 디지털 정부서비스의 디자인 시스템입니다. 이 프로젝트에서는 `index.html`에 `krds-uiux@1.0.3`의 스타일을 먼저 연결한 다음 `common.css`, `header.css`, `main.css` 순서로 읽습니다. 메뉴 닫기 동작은 프로젝트의 JavaScript가 담당합니다.
+
+### 페이지의 이름과 언어
+
+`index.html`은 `lang="ko"`로 기본 언어를 지정합니다. UTF-8 문자 인코딩, `width=device-width, initial-scale=1` 뷰포트 설정, 제목과 설명을 함께 둡니다. 제목에는 학습용 포트폴리오라는 목적을 밝히고 마스트헤드에도 같은 취지를 표시했습니다.
+
+`includes/header.html`에서 로고와 링크의 일부를 발췌했습니다.
+
+```html
+<a href="/">
+  <img class="header-logo" src="/assets/library-logo-main.png"
+       alt="도서관 포트폴리오 홈" width="220">
+</a>
+<a class="krds-btn small text" href="https://nlcy.go.kr/">
+  국립어린이청소년도서관
+  <i class="svg-icon ico-go" aria-hidden="true"></i>
+</a>
+```
+
+첫 링크는 이미지가 유일한 내용이어서 대체 텍스트가 링크의 목적도 설명합니다. 두 번째 링크는 글자가 이미 목적을 알려 주므로 장식 아이콘을 접근성 트리에서 제외합니다. 바구니 이미지 옆에도 ‘바구니’라는 글자가 있어 `alt=""`를 사용했습니다. English 링크에는 `lang="en"`을 적용했습니다.
+
+본문 바로가기의 `#main-content`는 현재 문서 안의 위치를 가리키는 프래그먼트입니다. 대상의 `tabindex="-1"`은 일반 Tab 순서에 정류장을 추가하지 않으면서 초점을 받을 수 있게 합니다. 키보드로 이 링크를 실행한 뒤 다음 Tab이 헤더를 다시 순회하지 않는지 확인하는 것이 중요합니다.
+
+## 3. 메뉴를 여는 일은 HTML에 맡기기
+
+상단 공통 탐색을 GNB(Global Navigation Bar)라고 부릅니다. 이 화면은 1단계 여섯 항목 가운데 ‘자료검색’ 안에 2단계 ‘Web DB’와 3단계 ‘통합검색’이 있습니다.
+
+`includes/header.html`에서 해당 경로만 남겨 구조를 줄였습니다.
+
+```html
+<nav class="krds-main-menu" aria-label="주메뉴">
+  <div class="inner">
+    <ul class="gnb-menu">
+      <li>
+        <details name="main-menu">
+          <summary class="gnb-main-trigger">자료검색</summary>
+          <div class="submenu-panel">
+            <ul class="header-submenu">
+              <li>
+                <details name="search-submenu">
+                  <summary class="gnb-sub-trigger">Web DB</summary>
+                  <ul class="header-depth3">
+                    <li>
+                      <a href="https://www.nl.go.kr/NL/contents/N10404000000.do">
+                        통합검색
+                      </a>
+                    </li>
+                  </ul>
+                </details>
+              </li>
+            </ul>
+          </div>
+        </details>
+      </li>
+    </ul>
+  </div>
+</nav>
+```
+
+[details와 summary](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details)는 브라우저가 펼침 상태를 관리합니다. `summary`를 작동하면 `details`의 불리언 속성 `open`이 바뀝니다. `open="false"`도 속성이 존재해 열린 상태입니다. 닫을 때는 속성을 제거하거나 DOM 속성에 `false`를 대입합니다.
+
+같은 `name`을 묶어서 처리하는 브라우저에서는 `main-menu` 그룹 중 하나만 열립니다. 안쪽에 같은 이름을 재사용하면 부모와 자식이 서로 경쟁합니다. 하위 그룹에 `search-submenu`라는 별도 이름을 준 이유입니다. 이동만 필요한 ‘소장자료’에는 링크를 바로 사용했습니다.
+
+### 비슷해 보이는 화면과 상태 구분하기
+
+| 용어 | 이 화면에서 구분하는 기준 |
+| --- | --- |
+| Mega Menu | 여러 계층을 넓은 한 패널에 배치하는 구성 |
+| Dropdown | 조작 요소 아래로 펼쳐지는 방식. 메가 메뉴도 아래로 펼칠 수 있음 |
+| Overlay | 원래 화면 위로 겹쳐지는 요소의 통칭 |
+| Backdrop | 주된 패널 뒤에 놓이는 배경층 |
+| Dimmed | 그 배경층 때문에 뒤쪽이 어둡게 보이는 상태 |
+| Hover | 포인터가 요소 위에 머무는 상태 |
+| Focus | 현재 키보드 입력을 받는 위치 |
+| Open | 메뉴가 펼쳐져 내용이 보이는 상태 |
+
+### 기본 모달을 쓸 수도 있을까
+
+`<details>`는 문서 안의 내용을 접고 펼치며 `<summary>`는 그 조작부입니다. `popover` 속성은 안내창처럼 다른 콘텐츠 위에 표시하는 비모달 UI에 쓸 수 있습니다. `<dialog>`는 대화상자이고 `showModal()`로 열면 바깥 영역과의 상호작용을 제한합니다.
+
+이 헤더는 Tab으로 메뉴 밖으로 나가면 닫히는 탐색입니다. 배경을 어둡게 해도 모달이 되지 않습니다. 사용자가 주메뉴를 벗어날 수 있어야 하므로 초점을 안에 가두지 않았습니다.
+
+## 4. 배경은 화면 끝까지, 메뉴는 중앙에
+
+넓은 화면에서 배경은 양쪽 끝까지 닿지만, 메뉴 텍스트는 로고와 같은 위치에서 시작해야 합니다. 이렇게 콘텐츠의 제한 폭을 넘어 가장자리까지 펼치는 표현을 **풀 블리드(Full-bleed)**라고 합니다.
+
+### 어느 상자를 기준으로 펼칠까
+
+`css/header.css`의 핵심 선택자만 발췌했습니다.
+
+```css
+#krds-header .krds-main-menu {
+  display: block;
+  position: relative;
+}
+
+#krds-header .submenu-panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  background-color: var(--color-white);
+  border-top: 1px solid var(--color-border);
+}
+
+#krds-masthead .inner,
+#krds-header .inner,
+#krds-header .header-submenu {
+  width: calc(100% - 3.2rem);
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+```
+
+넓은 화면에서 중간의 `.inner`, `.gnb-menu`, 해당 목록 항목과 details는 `position: static`입니다. 따라서 패널은 이 구조에서 `position: relative`인 주메뉴를 기준으로 아래에 붙고, `inset-inline: 0`이 양쪽 끝을 맞춥니다.
+
+패널 안의 `.header-submenu`만 최대 128rem으로 제한합니다. 루트 글자 크기가 10px이고 가용 폭이 1,440px이라면 1,440 − 32 = 1,408px에서 최댓값 1,280px이 적용됩니다. 양쪽 여백은 (1,440 − 1,280) ÷ 2 = 80px입니다.
+
+### 260px 열에서 Web DB가 308px로 보인 이유
+
+12월 22일 작업 기록에는 1,440px 화면에서 Tab으로 이동했을 때 Web DB의 너비가 308px로 측정됐습니다. 열 너비와 패딩을 더해 보면 차이가 정확히 맞습니다.
+
+| 항목 | 계산 |
+| --- | --- |
+| 2단계 열 | 26rem × 10px = 260px |
+| 좌우 안쪽 여백 | 2.4rem × 10px × 2 = 48px |
+| content-box에서 가로로 차지하는 폭 | 260 + 48 = 308px |
+| border-box 적용 후 전체 폭 | 260px, 그 안에서 좌우 48px 사용 |
+
+`css/common.css`에서 가상 요소까지 같은 박스 계산 규칙을 적용합니다.
+
+```css
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+```
+
+`width: 100%`의 기준 폭 안에 패딩과 테두리까지 포함합니다. 당시 브라우저에서 이 규칙을 임시 적용했을 때 260px로 돌아왔고 현재 공통 파일에도 반영돼 있습니다.
+
+### 색이 섞이지 않는 그라디언트
+
+`css/header.css`에서 같은 변수를 색상 경계와 열의 위치에 사용합니다. 아래는 해당 선언을 추린 코드입니다.
+
+```css
+#krds-header .header-submenu {
+  --column-width: 26rem;
+  position: relative;
+  background: linear-gradient(to right,
+    var(--color-background) var(--column-width),
+    var(--color-white) var(--column-width)
+  );
+}
+
+#krds-header .header-submenu > li {
+  position: static;
+  width: var(--column-width);
+}
+
+#krds-header .header-depth3 {
+  position: absolute;
+  left: var(--column-width);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+```
+
+첫 색이 끝나는 위치와 다음 색이 시작하는 위치가 모두 26rem입니다. 두 정지점 사이의 거리가 0이어서 중간색 없이 경계가 생깁니다. 이런 표현을 **하드 스톱 그라디언트(Hard Stop Gradient)**라고 합니다.
+
+`--column-width`를 28rem으로 바꾸면 배경 경계, 왼쪽 항목 폭, 오른쪽 목록 시작점이 함께 이동합니다. 오른쪽은 남은 폭을 네 열로 나눕니다. 3단계가 절대 배치라 링크가 늘 때는 부모의 최소 높이 24rem을 넘어가는지도 따로 확인해야 합니다.
+
+### 학습 중 비교한 그림자 확장 방식
+
+다음은 **비교용 CSS**입니다. 지금 소스는 앞에서 설명한 전체 폭 패널을 사용합니다.
+
+```css
+.band {
+  background: #eef1f4;
+  box-shadow: 0 0 0 100vmax #eef1f4;
+  clip-path: inset(0 -100vmax);
+}
+```
+
+`box-shadow`의 숫자 네 개는 가로 이동, 세로 이동, 흐림 반경, 확장 반경(spread-radius) 순서입니다. 처음 세 값을 0으로 두면 흐림 없이 네 방향으로 넓어집니다. `1vmax`는 뷰포트의 가로와 세로 중 큰 값의 1%입니다.
+
+`inset(0 -100vmax)`는 위아래를 요소 경계에서 자르고 좌우로는 잘라내는 영역을 넓힙니다. 배경만 옆으로 이어 보이게 할 때 쓸 수 있지만 같은 요소의 초점선이나 펼침 내용도 잘릴 수 있습니다.
+
+[clip-path](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/clip-path)의 `circle()`은 원, `ellipse()`는 타원, `polygon()`은 여러 꼭짓점을 이은 다각형, `inset()`은 각 변에서 거리를 정한 사각형입니다. 예를 들어 `polygon(50% 0, 0 100%, 100% 100%)`은 위쪽 중앙과 아래 두 모서리를 이은 삼각형입니다.
+
+## 5. 초점선, 열린 표시, 딤을 따로 관리하기
+
+### KRDS 초점 표시가 겹쳤을 때
+
+`css/common.css`에는 공통 초점 표시를 두고 `css/header.css`에는 열림 표시와 보조 링크의 예외를 두었습니다.
+
+```css
+/* common.css */
+:focus-visible {
+  --krds-box-shadow-outline: none;
+  --krds-box-shadow-outline-inset: none;
+  outline: var(--focus-width) dashed currentColor;
+  outline-offset: var(--focus-offset);
+  box-shadow: none;
+}
+
+/* header.css */
+#krds-header .gnb-menu > li > details[open] > summary {
+  color: var(--color-primary);
+  box-shadow: inset 0 -4px 0 var(--color-primary);
+}
+
+#krds-header .header-utility .krds-btn:focus-visible {
+  background-color: transparent;
+}
+```
+
+공통 변수의 값은 선 두께 3px, 간격 −3px입니다. `currentColor`는 해당 요소의 글자색을 가져옵니다. 점선은 초점을 따라가고, 안쪽 아래 4px 선은 자료검색이 열린 동안 유지됩니다. 열린 상태에서는 화살표 가상 요소도 180도 회전합니다.
+
+- **CSS 사용자 정의 속성(Custom Properties)**은 `--color-primary`처럼 이름을 붙여 값의 사용처를 연결합니다. `var()`가 현재 요소에서 계산된 값을 읽습니다.
+- **변수 재정의(Variable Override)**는 특정 범위에서 같은 이름에 다른 값을 주는 방식입니다. KRDS가 참조하는 두 그림자 변수를 초점 상태에서 none으로 바꿔 공통 점선과의 중복을 줄였습니다.
+- **[명시도(Specificity)](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity)**는 같은 우선순위 조건에서 어느 선택자가 더 구체적인지 판단하는 기준입니다. `:focus-visible`은 0-1-0, 열린 주메뉴 선택자는 1-2-3입니다. 같은 box-shadow를 지정해도 열린 항목은 더 구체적인 규칙을 따릅니다.
+
+보조 링크의 파란 배경은 별도 문제였습니다. 모든 포커스 배경을 지우면 본문 바로가기까지 영향을 받을 수 있어 `.header-utility` 안의 버튼으로만 범위를 제한했습니다.
+
+### 딤은 어떤 메뉴가 열렸을 때 생길까
+
+`css/header.css`에서 바깥 단계의 열림만 검사합니다.
+
+```css
+#krds-masthead,
+#krds-header {
+  position: relative;
+  z-index: 100;
+}
+
+body:has(.gnb-menu > li > details[open]) main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: var(--color-dimmed);
+}
+```
+
+`:has()`는 조건에 맞는 하위 구조가 있는지 확인합니다. 자식 결합자 `>`를 사용해 Web DB 같은 안쪽 펼침 항목을 검사 대상에서 뺐습니다. 딤은 `rgb(0 0 0 / 70%)`이고 화면 전체에 고정됩니다. 현재 쌓임 구조에서 헤더와 마스트헤드를 그 위에 둡니다.
+
+## 6. 바깥 클릭과 Esc가 다르게 동작해야 하는 이유
+
+`js/header.js`의 동작을 그대로 옮겼습니다.
+
+```js
+export function initHeader() {
+  const gnb = document.querySelector(".gnb-menu");
+  if (!gnb) return;
+
+  function getOpenMenu() {
+    return gnb.querySelector('details[name="main-menu"][open]');
+  }
+
+  function closeIfOutside(event) {
+    if (gnb.contains(event.target)) return;
+
+    const menu = getOpenMenu();
+    if (menu) menu.open = false;
+  }
+
+  document.addEventListener("click", closeIfOutside);
+  document.addEventListener("focusin", closeIfOutside);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    const menu = getOpenMenu();
+    if (!menu) return;
+
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  });
+}
+```
+
+`if (!gnb) return`처럼 처리할 필요가 없는 조건에서 먼저 빠져나오는 구문을 **가드 절(Guard Clause)**이라고 합니다. 공통 스크립트를 읽는 페이지에 메뉴가 없어도 이후 코드가 null에서 요소를 찾지 않습니다.
+
+`querySelectorAll('details')`로 세면 중첩된 두 항목까지 8개입니다. 상위 여섯 개만 확인할 때는 `gnb.querySelectorAll(':scope > li > details')`를 사용할 수 있습니다. 실제 닫기 코드는 `name="main-menu"`와 `[open]`을 함께 검사해 열린 상위 메뉴 하나만 찾습니다.
+
+| 조작 | 닫힘 판단 | 초점 처리 |
+| --- | --- | --- |
+| Web DB 클릭 | GNB 안이므로 조기 반환 | 안쪽 항목에서 계속 탐색 |
+| 바깥 클릭 | GNB 밖이면 닫음 | 브라우저의 기본 클릭 동작 유지 |
+| Tab으로 바깥 이동 | 상위로 전달되는 focusin에서 닫음 | 새로 도착한 요소에 유지 |
+| Esc | 열린 상위 메뉴를 닫음 | 해당 메뉴의 첫 summary로 복귀 |
+
+바깥 이동에도 무조건 `focus()`를 호출하면 사용자가 Tab으로 빠져나갈 때마다 메뉴로 되돌아옵니다. 반대로 Esc로 닫을 때는 안쪽 링크가 숨겨지므로 돌아갈 위치를 명시합니다. 초기화 함수는 문서 단위 리스너를 등록하므로 같은 화면에서 중복 호출하지 않습니다.
+
+## 7. 반응형 화면과 남은 작업
+
+뷰포트(Viewport)는 브라우저가 페이지를 표시하는 영역입니다. 미디어 쿼리(Media Query)는 그 환경에 따라 스타일을 적용하고, 배치를 바꾸는 기준점을 브레이크포인트(Breakpoint)라고 합니다.
+
+| 조건 | 배치 |
+| --- | --- |
+| 기본 | 가로 주메뉴, 오른쪽 네 열 |
+| 76rem 이하 | 항목 여백 축소, 오른쪽 두 열 |
+| 63rem 이하 | 주메뉴 세로 배치, 하위 패널을 문서 흐름으로 복귀, 한 열 |
+
+기본 글자 크기가 16px이면 미디어 쿼리의 76rem과 63rem은 각각 1,216px과 1,008px입니다. 문서 안에서 KRDS가 바꾼 루트 크기로 계산했던 26rem 열과 기준이 다릅니다. 이 차이는 [2-1편의 배너 이미지 선택](/portfolio/national-library-of-korea/02-1_carousel)에도 이어집니다.
+
+12월 22일 작업 기록에서 확인한 범위는 PC 배경 확장, 좁은 화면의 가로 넘침 점검, Esc 초점 복귀와 외부 이동 닫기입니다. 조립된 응답에서도 상위 트리거 6개와 중첩 트리거 2개를 확인했습니다.
+
+작업자 추정 진도는 **약 70%**입니다. 작은 화면용 배치 규칙을 작성한 상태이며 모바일 메뉴를 여닫는 전용 조작부와 전체 하위 링크 구성은 남아 있습니다. 다음 단계에서 모바일 전체메뉴를 닫은 뒤 초점이 어디로 돌아오는지도 다시 검증해야 합니다.

@@ -1,0 +1,50 @@
+---
+title: '09. 클로저로 검색 입력에 300ms 디바운스 걸기'
+description: '타이머 ID가 유지되는 범위를 따라가며 입력 횟수와 검색 횟수를 비교합니다.'
+---
+
+**JavaScript · 함수와 객체 설계 · 09/21**
+
+‘도’, ‘도서’, ‘도서관’이 연달아 들어올 때 마지막 단어만 검색하려면 앞선 예약을 취소할 수 있어야 합니다. 이전 타이머를 어디에 저장해야 할까요?
+
+## 입력 사이에 살아 있는 변수
+
+Node.js 또는 브라우저 콘솔에서 가상의 입력 세 번을 예약합니다.
+
+```js
+function debounce(fn, wait) {
+  let timer
+  return function (...args) {
+    clearTimeout(timer)
+    timer = setTimeout(() => fn.apply(this, args), wait)
+  }
+}
+const start = performance.now()
+const elapsed = () => Math.round(performance.now() - start)
+const search = debounce(text => console.log('검색', text, elapsed()), 300)
+for (const [ms, text] of [[0, '도'], [100, '도서'], [200, '도서관']]) {
+  setTimeout(() => {
+    console.log('입력', text, elapsed())
+    search(text)
+  }, ms)
+}
+```
+
+함수를 받아 새 함수를 돌려주는 `debounce`는 고차 함수입니다. 반환한 함수가 생성 당시의 변수 `timer`를 계속 읽고 쓰는 성질을 클로저라고 합니다. 각 호출은 이전 예약을 취소한 뒤 새 예약을 저장합니다.
+
+| 입력 예정 시각 | 새 검색 예정 시각 | 이후 동작 |
+| --- | --- | --- |
+| 0ms | 300ms | 두 번째 입력이 취소 |
+| 100ms | 400ms | 세 번째 입력이 취소 |
+| 200ms | 500ms | 도서관 검색 |
+
+예정대로 입력되면 즉시 검색은 세 번, 지연 검색은 한 번입니다. 실제 시각은 실행 대기 상황에 따라 늦어질 수 있습니다.
+
+## 입력마다 함수를 만들면 생기는 일
+
+이벤트 핸들러 안에서 매번 `debounce`를 만들면 세 개의 timer 변수가 생깁니다. 검색 함수를 입력창마다 한 번 생성해 두고, 이벤트 안에서는 `search(event.currentTarget.value)`만 호출합니다.
+
+연속 동작 중에도 주기적인 갱신이 필요하면 스로틀을 고려합니다. 화면이 사라질 때 남은 타이머를 취소할 수 있도록 정리 함수를 준비하고, 이미 시작한 요청의 순서 문제는 12편처럼 따로 처리합니다.
+
+[MDN에서 Closures 확인하기](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures) · 2026-12-22
+

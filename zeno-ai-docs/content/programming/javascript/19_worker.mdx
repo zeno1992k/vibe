@@ -1,0 +1,85 @@
+---
+title: '19. Web Worker로 계산을 옮기면 클릭이 빨라질까?'
+description: '같은 배열을 합산하면서 계산 완료 시간과 클릭 처리 지연을 따로 측정합니다.'
+---
+
+**JavaScript · 브라우저와 기기 API · 19/21**
+
+큰 목록을 가공할 때 버튼이 한동안 반응하지 않을 수 있습니다. 작업을 별도 실행 흐름으로 옮겼을 때 사용자가 기다리는 시간과 계산 종료까지의 시간은 같은 방향으로 바뀔까요?
+
+## 같은 계산을 두 위치에서 실행하기
+
+[Web Worker로 계산을 옮기면 클릭이 빨라질까? 실습 열기](/labs/javascript/worker.html) · 아래 코드를 `worker.html`의 본문에 넣고 로컬 서버에서 열어도 됩니다.
+
+```html
+<button id="main">메인에서 합산</button>
+<button id="worker">Worker에서 합산</button>
+<button id="probe">클릭 지연 측정</button>
+<p id="result" role="status"></p>
+<p id="lag" role="status"></p>
+<script>
+function sum() {
+  const data = new Uint32Array(1000000).fill(1)
+  let total = 0
+  for (let round = 0; round < 80; round++) {
+    for (const n of data) total += n
+  }
+  return total
+}
+const result = document.querySelector('#result')
+let busy = false
+function run(useWorker) {
+  if (busy) return
+  busy = true
+  result.textContent = '계산 중'
+  const start = performance.now()
+  function done(value) {
+    busy = false
+    const ms = Math.round(performance.now() - start)
+    result.textContent = value + ' · 전체 ' + ms + 'ms'
+  }
+  if (!useWorker) return done(sum())
+  const source = 'postMessage((' + sum.toString() + ')())'
+  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+  let worker
+  function finish(value) {
+    worker?.terminate()
+    URL.revokeObjectURL(url)
+    done(value)
+  }
+  try {
+    worker = new Worker(url)
+    worker.onmessage = event => finish(event.data)
+    worker.onerror = () => finish('Worker 실행 실패')
+  } catch {
+    finish('Worker 생성 불가')
+  }
+}
+document.querySelector('#main').onclick = () => run(false)
+document.querySelector('#worker').onclick = () => run(true)
+document.querySelector('#probe').onclick = event => {
+  const delay = Math.round(performance.now() - event.timeStamp)
+  document.querySelector('#lag').textContent = '클릭 처리까지 약 ' + delay + 'ms'
+}
+</script>
+```
+
+두 버튼은 같은 합산 함수를 실행합니다. 100만 개의 1을 80번 더해 예상 합은 8천만입니다. 메인 경로는 호출이 끝날 때까지 다른 클릭 콜백이 대기합니다. Worker는 별도 환경에서 계산한 숫자만 `postMessage`로 보냅니다. DOM 변경은 메인에서 맡습니다.
+
+## 측정값을 비교하는 기준
+
+합산 직후 지연 측정 버튼을 누릅니다. 각 방식을 번갈아 여러 번 실행하고 두 결과를 따로 기록합니다. 계산이 클릭 전에 끝났다면 그 회차는 작업 중 지연을 보여주지 못합니다.
+
+| 값 | 포함하는 비용 |
+| --- | --- |
+| 전체 시간 | 배열 생성과 연산, Worker 경로에서는 시작과 메시지 전달까지 |
+| 클릭 지연 | 브라우저가 기록한 이벤트 시각부터 핸들러가 실행될 때까지의 근삿값 |
+
+전체 시간이 더 길어져도 입력 대기는 줄어들 수 있습니다. 물리적인 클릭부터 화면이 그려질 때까지의 전체 지연을 재는 코드는 아닙니다. 예제는 고정된 함수만 사용합니다. 외부 입력을 실행 코드로 만들지 않습니다.
+
+## 백그라운드 기능의 차이
+
+Web Worker는 이처럼 계산을 분리할 때 씁니다. Service Worker는 네트워크 요청, 오프라인 캐시, 푸시 같은 이벤트에 반응하며 계속 실행된다는 보장이 없습니다. Push API는 메시지 수신을 위한 구독, Notifications API는 권한을 받아 시스템 알림을 표시하는 역할을 맡습니다.
+
+[MDN에서 Web Worker 확인하기](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) · 2026-12-22
+

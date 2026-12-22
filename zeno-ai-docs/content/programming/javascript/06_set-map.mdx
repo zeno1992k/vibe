@@ -1,0 +1,42 @@
+---
+title: '06. Set과 Map으로 중복 예약 ID 정리하기'
+description: '객체의 동일성과 예약 번호의 동일성을 나누고 어느 행을 남길지 결정합니다.'
+---
+
+**JavaScript · 기초와 데이터 가공 · 06/21**
+
+예약 7번이 대기 상태로 한 번, 완료 상태로 한 번 도착했습니다. 두 객체를 Set에 넣으면 한 건만 남을까요?
+
+## 중복 기준을 ID로 바꾸기
+
+브라우저 콘솔이나 Node.js에서 실행합니다.
+
+```js
+const rows = [
+  { id: 7, state: '대기' },
+  { id: 7, state: '완료' },
+  { id: 8, state: '대기' }
+]
+const ids = new Set(rows.map(row => row.id))
+const last = new Map()
+const first = new Map()
+for (const row of rows) {
+  last.set(row.id, row)
+  if (!first.has(row.id)) first.set(row.id, row)
+}
+console.log(new Set(rows).size, ids.size)
+console.log(first.get(7).state, last.get(7).state)
+```
+
+세 행은 각기 다른 객체라 `new Set(rows)`의 크기는 3입니다. ID만 넣은 집합은 7과 8 두 값을 갖습니다. Set은 값의 존재를, Map은 키에 연결된 행까지 관리합니다.
+
+`set`은 같은 키에 새 값을 기록합니다. 첫 행을 지키려면 `has`가 false일 때만 씁니다. 두 번째 출력은 ‘대기 완료’입니다. 이 메서드들은 속성 접근용 getter와 setter와 달리 직접 호출합니다.
+
+## 마지막 도착과 최신 변경 구분하기
+
+입력 순서를 뒤집으면 7번의 결과도 뒤집힙니다. 여러 응답이 섞인다면 도착 순서 대신 서버가 부여한 변경 버전을 비교해야 합니다. 숫자 `7`과 문자열 `'7'`도 서로 다른 키이므로 입력 단계에서 자료형을 맞춥니다.
+
+목록 순서에는 배열, 고정된 이름의 속성에는 객체가 편합니다. 화면 요소마다 임시 상태를 붙이는 경우 WeakMap이나 WeakSet을 쓰면 해당 컬렉션만으로 객체가 계속 살아 있지는 않습니다. 항목을 열거할 수 없고 회수 시점도 정해지지 않아 건수 집계용으로는 부적합합니다.
+
+[MDN에서 Map 확인하기](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map) · 2026-12-22
+

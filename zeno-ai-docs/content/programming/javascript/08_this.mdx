@@ -1,0 +1,47 @@
+---
+title: '08. 메서드를 콜백으로 넘기면 this가 달라지는 이유'
+description: '같은 함수를 직접 호출하거나 분리한 뒤 call, apply, bind를 비교합니다.'
+---
+
+**JavaScript · 함수와 객체 설계 · 08/21**
+
+담당자 배지를 만드는 함수를 버튼에 넘겼더니 이름이 사라졌습니다. 함수가 어디에 저장돼 있었는지와 실제로 어떤 형태로 호출됐는지를 나누어 봅니다.
+
+## 호출식 왼쪽의 객체
+
+브라우저 콘솔이나 Node.js에서 블록 전체를 실행합니다. 엄격 모드로 만들어 단독 호출 결과를 일정하게 유지했습니다.
+
+```js
+(function () {
+  'use strict'
+  const desk = {
+    name: '접수',
+    label(prefix, suffix) { return prefix + this.name + suffix }
+  }
+  const show = desk.label
+  console.log(desk.label('[', ']'))
+  try { show('[', ']') } catch (e) { console.log(e.name) }
+  console.log(show.call({ name: '진료' }, '[', ']'))
+  console.log(show.apply(desk, ['(', ')']))
+  const badge = show.bind(desk, '<')
+  console.log(badge('>'))
+})()
+```
+
+`desk.label`을 변수에 담으면 함수만 전달됩니다. 엄격 모드에서 `show()`로 호출할 때 this는 undefined이므로 name을 읽는 순간 TypeError가 발생합니다.
+
+| 호출 | 출력 | 인자를 넘기는 방식 |
+| --- | --- | --- |
+| 직접 호출 | [접수] | 점 왼쪽 객체 사용 |
+| call | [진료] | 대상과 인자를 하나씩 전달 |
+| apply | (접수) | 대상과 인자 배열 전달 |
+| bind 후 호출 | `<접수>` | 대상과 첫 인자를 저장한 새 함수 실행 |
+
+## 이벤트에서는 두 대상을 구분하기
+
+일반 함수를 DOM 이벤트 리스너로 등록하면 호출 주체가 달라집니다. 이벤트가 등록된 요소는 `event.currentTarget`에서 읽고 업무 객체는 `() => desk.label('[', ']')`처럼 명시하는 방법도 있습니다.
+
+화살표 함수는 바깥 this를 사용합니다. call이나 bind를 적용해도 화살표 함수 안의 this를 바꿀 수 없습니다. 일반 스크립트, ES 모듈, Node.js 파일의 최상위 this가 다를 수 있으므로 최상위 값에 기대지 않습니다.
+
+[MDN에서 this 확인하기](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this) · 2026-12-22
+

@@ -1,0 +1,54 @@
+---
+title: '03. 배열 메서드로 담당자별 예약 금액 합산하기'
+description: '예약 세 건에서 담당자별 합계와 건수를 계산하고 빈 목록도 처리합니다.'
+---
+
+**JavaScript · 기초와 데이터 가공 · 03/21**
+
+담당자 A와 B의 매출 합계가 둘 다 3,000원입니다. 같은 수의 예약을 받았을까요? 합계만 화면에 전달하면 이 차이를 알 수 없습니다.
+
+## 세 건을 선별하고 합산하기
+
+브라우저 콘솔이나 Node.js에서 실행합니다. `doctor`와 `fee`는 이 예제에서 정한 담당자 코드와 원 단위 금액입니다.
+
+```js
+const rows = [
+  { id: 1, doctor: 'A', fee: 1000 },
+  { id: 2, doctor: 'B', fee: 3000 },
+  { id: 3, doctor: 'A', fee: 2000 }
+]
+for (const doctor of ['A', 'B', 'C']) {
+  const selected = rows.filter(row => row.doctor === doctor)
+  const fees = selected.map(row => row.fee)
+  const total = fees.reduce((sum, fee) => sum + fee, 0)
+  console.log(doctor, selected.length, fees, total)
+}
+```
+
+`filter`는 조건이 참인 행을 남기고 `map`은 그 행에서 금액만 꺼냅니다. `reduce`의 첫 인자는 누적값을 만드는 함수입니다. 두 번째 인자 0에서 출발하면 A의 누적값은 0 → 1,000 → 3,000이 됩니다.
+
+| 담당자 | 통과한 ID | 금액 배열 | 건수 | 합계 |
+| --- | --- | --- | ---: | ---: |
+| A | 1, 3 | [1000, 2000] | 2 | 3,000 |
+| B | 2 | [3000] | 1 | 3,000 |
+| C | 없음 | [] | 0 | 0 |
+
+## 빈 목록이 드러내는 차이
+
+초깃값을 생략하면 첫 원소가 누적값이 됩니다. C에는 첫 원소가 없으므로 TypeError가 납니다. 같은 빈 배열에서도 `some`은 조건을 만족하는 행이 없어 false, `every`는 위반한 행이 없어 true입니다. 전원 승인 조건에는 건수가 양수인지도 포함합니다.
+
+## 화면 작업에 맞는 반환값 고르기
+
+| 필요한 결과 | 메서드와 주의점 |
+| --- | --- |
+| 첫 행 또는 위치 | `find`는 실패하면 undefined, `findIndex`는 -1 |
+| 값 포함 또는 반복 실행 | `includes`는 불리언, `forEach`는 undefined |
+| 일부 또는 마지막 항목 | `slice(0, 2)`는 앞 두 개, `at(-1)`은 마지막 값 |
+| 정렬과 삭제 | `sort`와 `splice`는 원본 변경, `toSorted`와 `toSpliced`는 새 배열 |
+| 뒤집기와 한 칸 교체 | `toReversed`와 `with`는 새 배열 |
+| 중첩 풀기 | `flat`은 기본 한 단계, `flatMap`은 변환 후 한 단계 |
+
+담당자 수가 늘면 매번 전체 목록을 훑는 비용도 커집니다. 한 번의 순회로 담당자별 누적값을 Map에 저장할 수 있습니다. 새 배열을 만들었어도 내부 행 객체는 공유될 수 있다는 점은 7편에서 확인합니다.
+
+[MDN에서 Array.prototype.reduce 확인하기](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce) · 2026-12-22
+

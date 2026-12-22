@@ -1,0 +1,66 @@
+---
+title: '20. Canvas로 예약 건수 막대그래프 그리기'
+description: '숫자 세 개를 픽셀 높이와 시작 좌표로 바꾸고 같은 값을 표로 제공합니다.'
+---
+
+**JavaScript · 브라우저와 기기 API · 20/21**
+
+첫 막대는 3건, 다음은 7건, 마지막은 5건입니다. 세 막대가 아래쪽에서 나란히 시작하려면 높이에 따라 그리기 시작할 위치도 바뀌어야 합니다.
+
+## 같은 배열로 차트와 표 만들기
+
+[Canvas로 예약 건수 막대그래프 그리기 실습 열기](/labs/javascript/canvas.html) · 아래 코드를 `canvas.html`의 본문에 넣고 로컬 서버에서 열어도 됩니다.
+
+```html
+<canvas id="chart" width="300" height="180" aria-hidden="true"></canvas>
+<table>
+  <caption>시간대별 예약 건수</caption>
+  <thead><tr><th scope="col">시간대</th><th scope="col">건수</th></tr></thead>
+  <tbody id="data"></tbody>
+</table>
+<script>
+const counts = [3, 7, 5]
+const ctx = document.querySelector('#chart').getContext('2d')
+const max = Math.max(1, ...counts)
+counts.forEach((count, index) => {
+  const label = (index + 9) + '시'
+  const height = 140 * count / max
+  const x = 20 + index * 95
+  if (ctx) {
+    ctx.fillStyle = '#16469b'
+    ctx.fillRect(x, 150 - height, 60, height)
+    ctx.fillStyle = '#17212e'
+    ctx.font = '14px sans-serif'
+    ctx.fillText(label, x + 15, 170)
+  }
+  const tr = document.createElement('tr')
+  const th = document.createElement('th')
+  th.scope = 'row'
+  th.textContent = label
+  tr.append(th)
+  tr.insertCell().textContent = String(count)
+  document.querySelector('#data').append(tr)
+})
+</script>
+```
+
+`fillRect(x, y, width, height)`는 왼쪽 위에서 시작해 직사각형을 채웁니다. Canvas의 기본 좌표에서 아래로 갈수록 y가 커지므로 기준선 150에서 높이를 뺍니다.
+
+| 시간 | 건수 | 높이 계산 | 시작 y |
+| --- | ---: | --- | ---: |
+| 9시 | 3 | 140 × 3 ÷ 7 = 60 | 90 |
+| 10시 | 7 | 140 × 7 ÷ 7 = 140 | 10 |
+| 11시 | 5 | 140 × 5 ÷ 7 = 100 | 50 |
+
+## 최댓값을 바꿔 보기
+
+7을 14로 바꾸면 3건 막대는 30px로 줄어듭니다. 비교할 날짜마다 최댓값을 다시 고르면 같은 건수도 길이가 달라집니다. 날짜 간 절대 비교에는 고정된 축을 사용합니다. 전부 0이어도 나누기가 가능하도록 분모의 최솟값을 1로 정했습니다.
+
+그림과 동등한 값을 행·열 제목이 있는 표로 제공해 색이나 막대 길이 없이도 읽을 수 있습니다. 도형마다 DOM 이벤트가 필요하면 SVG가 편리합니다.
+
+## 주변 그래픽 도구의 역할
+
+WebGL과 WebGPU는 GPU를 활용하고 Three.js는 3D 장면 구성을 돕는 라이브러리입니다. WebAssembly는 컴파일된 모듈의 실행 형식입니다. 마이크나 카메라 입력은 MediaDevices, 녹화는 MediaRecorder, 소리 가공은 Web Audio, 영상 변환은 FFmpeg처럼 목적에 따라 도구가 달라집니다.
+
+[MDN에서 fillRect 확인하기](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillRect) · 2026-12-22
+
