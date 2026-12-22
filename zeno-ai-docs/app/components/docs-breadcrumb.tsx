@@ -44,7 +44,7 @@ export function DocsBreadcrumb() {
     paging?.setAttribute('aria-label', '이전 문서와 다음 문서')
   }, [pathname])
 
-  if (pathname === '/') return null
+  if (pathname === '/' || activePath.length < 2) return null
 
   return (
     <nav ref={breadcrumb} className="docs-breadcrumb" aria-label="현재 위치">

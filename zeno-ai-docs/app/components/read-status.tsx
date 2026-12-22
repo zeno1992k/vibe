@@ -90,7 +90,7 @@ export function ReadStatusButton() {
   const pathname = usePathname()
   const readMap = useReadMap()
 
-  if (pathname === '/') return null
+  if (pathname === '/' || pathname === '/dev-diary') return null
 
   const docKey = toDocKey(pathname)
   const readAt = readMap[docKey]
