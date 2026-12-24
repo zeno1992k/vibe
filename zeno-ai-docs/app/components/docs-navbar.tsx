@@ -68,15 +68,12 @@ function getNavNodes(items: PageMapItem[]): NavNode[] {
       return href ? [{ title: titleOf(item, meta), href, section: item.route, children }] : []
     }
 
-    // 단독 페이지는 바로 연결하고 가상 메뉴만 하위 링크를 펼친다.
+    // 실제 문서가 없는 준비중 메뉴는 Nextra의 가상 menu 항목을 사용한다.
     const value = meta[item.name] as {
       title?: string
       type?: string
       items?: Record<string, { title?: string; href?: string }>
     } | undefined
-    if (value?.type === 'page' && isPage(item)) {
-      return [{ title: titleOf(item, meta), href: item.route, section: item.route, children: [] }]
-    }
     if (value?.type !== 'menu' || !value.items) return []
     const children = Object.entries(value.items).flatMap(([key, link]) =>
       link.href ? [{ title: link.title ?? key, href: link.href, section: link.href, children: [] }] : [],
@@ -87,14 +84,12 @@ function getNavNodes(items: PageMapItem[]): NavNode[] {
 
 export function DocsNavbar({ pageMap }: { pageMap: PageMapItem[] }) {
   const pathname = decodeURIComponent(usePathname())
-  // 홈의 시리즈 순서는 유지하면서 헤더에 Portfolio와 개발일기를 나란히 둔다.
+  // 홈의 학습 순서는 유지하고 헤더에서만 Portfolio를 먼저 표시한다.
   const groups = useMemo(() => {
     const items = getNavNodes(pageMap)
-    const leading = ['/portfolio', '/dev-diary']
-    return [
-      ...leading.flatMap(route => items.filter(item => item.section === route)),
-      ...items.filter(item => !leading.includes(item.section)),
-    ]
+    const index = items.findIndex(item => item.section === '/portfolio')
+    if (index > 0) items.unshift(...items.splice(index, 1))
+    return items
   }, [pageMap])
   const mobileMenuOpen = useMenu()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
@@ -187,15 +182,6 @@ export function DocsNavbar({ pageMap }: { pageMap: PageMapItem[] }) {
         </Link>
         <div className="docs-navbar-menu">
           {groups.map((group, groupIndex) => {
-            if (!group.children.length) {
-              return (
-                <Link key={group.section} href={group.href} className="docs-navbar-trigger"
-                  aria-current={isActive(group.section) ? 'page' : undefined}
-                  onClick={closeMenus}>
-                  {group.title}
-                </Link>
-              )
-            }
             const panelId = `docs-nav-${groupIndex}`
             return (
               <div className="docs-navbar-group" key={group.section} data-open={openMenu === group.section}
