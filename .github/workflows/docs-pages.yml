@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'README.md'
       - 'zeno-ai-docs/**'
       - '.github/pages/**'
       - '.github/workflows/docs-pages.yml'
@@ -39,6 +40,8 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
       - name: Assemble project sites
         working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node .github/pages/assemble.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
