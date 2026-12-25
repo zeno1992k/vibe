@@ -1,0 +1,78 @@
+---
+title: '05-2. build.mjs는 어느 컴퓨터에서 파일을 만들까요'
+sidebarTitle: '05-2. Node.js와 파일 경로'
+description: 'Docker의 작업 폴더에서 빌드 프로그램을 실행하고 원본 경로를 dist의 출력 경로로 옮기는 과정을 읽습니다.'
+---
+
+**국립중앙도서관 · 빌드와 미리보기 · 05-2**
+
+`main.js`와 `build.mjs`에는 모두 자바스크립트가 적혀 있습니다. 한쪽은 `document`를 찾고 다른 쪽은 `dist`에 파일을 씁니다. 어떤 기능을 쓸 수 있는지는 코드를 실행하는 곳에서 결정됩니다.
+
+## 실행 프로그램과 도구가 있는 곳
+
+**런타임**(runtime)은 코드를 실행하고 필요한 기능을 제공하는 환경입니다. 여기서는 Node.js가 컨테이너 안에서 `node build.mjs`를 실행합니다. 브라우저에는 문서를 다루는 기능이 있고 Node.js에는 권한이 허용된 로컬 파일을 읽고 쓰는 기능이 있습니다.
+
+```yaml filename="compose.yaml"
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
+WORKDIR /opt
+RUN npm install playwright@1.66.1 esbuild@0.28.2
+```
+
+`FROM`은 시작할 이미지, `WORKDIR`는 이미지 안에서 명령을 실행할 기준 폴더입니다. `npm`은 필요한 패키지를 설치하는 도구입니다. 일반 Node 프로젝트에서 `package.json`은 필요한 패키지와 명령을, `package-lock.json`은 설치할 의존성의 구체적인 조합을 기록합니다. 설치한 파일은 보통 `node_modules` 안에 있습니다.
+
+현재 예제는 Compose 안의 이미지 생성 명령으로 `/opt`에서 도구를 설치합니다. 실행할 때의 `working_dir`는 `/opt/workspace`입니다. 그래서 이 폴더에서 실행하는 코드가 상위 `/opt/node_modules`에 설치된 패키지를 찾을 수 있습니다.
+
+## 파일을 찾는 기능과 경로를 계산하는 기능
+
+```js filename="build.mjs"
+import { mkdirSync, writeFileSync, cpSync, globSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+```
+
+`node:fs`는 파일 시스템(file system)을 다루는 기본 모듈입니다. `node:path`는 경로 문자열을 계산합니다. `join`으로 주소를 만들기만 해서는 파일이 생기지 않습니다.
+
+<StepTrace title="하위 페이지가 추가되었을 때를 가정한 계산" steps={[
+  [
+    "시작",
+    "pages/login/index.html",
+    "추가 페이지를 설명하려고 고른 예시 경로입니다. 현재는 첫 화면만 있습니다."
+  ],
+  [
+    "부모",
+    "dirname(file) → pages/login",
+    "경로에서 파일명을 빼고 담을 폴더를 구합니다."
+  ],
+  [
+    "루트까지",
+    "relative(\"pages/login\", \".\") → ../..",
+    "login에서 한 번, pages에서 한 번 위로 올라가면 시작 폴더입니다."
+  ],
+  [
+    "출력",
+    "dist/pages/login/index.html",
+    "배포 폴더 아래에 같은 하위 구조를 보존합니다."
+  ]
+]} />
+
+## 결과물을 쓰는 순서
+
+```js filename="build.mjs"
+cpSync("assets", "dist/assets", { recursive: true });
+```
+
+`recursive`는 안쪽 폴더까지 같은 작업을 반복하라는 옵션입니다. `cpSync`가 이미지 등을 복사합니다. `globSync`는 `index.html`이나 `pages/**/index.html`처럼 이름이 규칙에 맞는 파일을 찾습니다. `**`는 여러 깊이의 폴더를 포함하는 패턴입니다.
+
+```js filename="build.mjs"
+const destination = `dist/${file}`;
+
+mkdirSync(dirname(destination), { recursive: true });
+writeFileSync(destination, html);
+```
+
+`mkdirSync`에 `recursive: true`를 주면 필요한 부모 폴더도 만듭니다. 이어서 `writeFileSync`로 HTML을 씁니다. 반대로 파일을 직접 읽는 함수는 `readFileSync`입니다. 이 빌드의 HTML은 브라우저의 `page.content()`에서 가져옵니다.
+
+<Callout type="warning">
+  **실행 전 확인** [이름 끝에 Sync가 붙은 함수](https://nodejs.org/api/fs.html)는 동기 방식이라 작업이 끝나야 다음 줄로 갑니다. `process.cwd()`는 명령을 시작한 현재 작업 폴더입니다. 출력 경로가 상대적이고 같은 이름의 결과를 다시 쓸 수 있어 실행 위치를 먼저 확인합니다.
+</Callout>
+
+다음 글 · [여러 개의 CSS와 JS를 두 파일로 묶는 방법](/clones/national-library-of-korea/05-3_esbuild)

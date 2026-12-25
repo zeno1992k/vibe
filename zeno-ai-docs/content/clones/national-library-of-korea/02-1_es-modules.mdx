@@ -1,0 +1,85 @@
+---
+title: '02-1. main.js 하나만 연결했는데 메뉴가 세 개나 움직이는 이유'
+sidebarTitle: '02-1. 모듈과 import'
+description: 'HTML의 script 한 줄에서 출발해 브라우저가 요청하는 모듈과 실행 순서를 추적합니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-1**
+
+`index.html`이 직접 부르는 자바스크립트 파일은 하나입니다. 그런데 Network에서 JS를 골라 보면 `header.js`, `navigation.js`, `mobile-menu.js`도 나타납니다. 이 파일들을 요청하게 만든 줄을 찾아봅니다.
+
+## 이름을 밖에 내주고 가져오기
+
+**모듈**(module)은 다른 코드와 주고받을 이름을 정해 둔 하나의 작업 단위입니다. 브라우저에서는 `<script type="module" src="/main.js"></script>`로 첫 모듈을 지정합니다. 여기서 사용하는 언어 표준의 모듈 방식을 ES Modules, 줄여서 ESM이라고 부릅니다.
+
+```js filename="data/menu.js"
+// 구조를 보기 위해 첫 항목만 남긴 예입니다.
+export const menuData = [{ title: "자료검색" }];
+```
+
+```js filename="components/navigation/navigation.js"
+import { menuData } from "/data/menu.js";
+console.log(menuData[0].title);
+```
+
+`export`는 이 이름을 다른 파일에서 가져가도 된다는 표시입니다. `import`의 중괄호 안은 공개된 이름, `from` 뒤는 파일 주소입니다. `[0]`은 첫 항목, `.title`은 그 안의 제목입니다. 따라서 출력은 ‘자료검색’입니다.
+
+## 실제 시작 파일을 읽어 보기
+
+```js filename="main.js"
+import { initCommon } from "/js/common.js";
+import { AppHeader } from "/components/header/header.js";
+import { AppNavigation } from "/components/navigation/navigation.js";
+import { AppMobileMenu } from "/components/mobile-menu/mobile-menu.js";
+
+// 공통 기능 초기화
+initCommon();
+
+// 컴포넌트 등록
+customElements.define("app-header", AppHeader);
+customElements.define("app-navigation", AppNavigation);
+customElements.define("app-mobile-menu", AppMobileMenu);
+```
+
+앞의 네 줄은 필요한 이름을 준비합니다. `initCommon()`의 괄호는 준비한 함수를 지금 실행하라는 뜻입니다. `define`에는 `AppHeader`처럼 괄호 없는 클래스 자체를 넘깁니다. 이 차이는 다음 편에서 살펴봅니다.
+
+<StepTrace title="처음부터 새로고침했을 때의 의존 관계" steps={[
+  [
+    "문서",
+    "index.html → main.js",
+    "브라우저는 모듈을 받는 동안 HTML을 계속 읽을 수 있습니다."
+  ],
+  [
+    "요청",
+    "main.js → 세 구성 요소와 common.js",
+    "각 파일의 import를 따라 필요한 다른 파일을 찾습니다. 서로 독립된 요청은 겹쳐 진행될 수 있습니다."
+  ],
+  [
+    "공유",
+    "navigation.js와 mobile-menu.js → menu.js",
+    "두 파일이 같은 주소의 데이터 모듈을 사용합니다. 같은 문서와 같은 모듈 URL에서는 처음 평가한 결과를 재사용합니다."
+  ],
+  [
+    "실행",
+    "initCommon → define",
+    "이 예에서 필요한 모듈들이 준비된 뒤 시작 파일의 실행문이 위에서 아래로 진행됩니다."
+  ]
+]} />
+
+`async`가 없는 일반적인 외부 모듈 스크립트는 문서 분석이 끝난 뒤 실행됩니다. 일반 스크립트의 실행을 미루는 `defer`와 비슷합니다. 모듈에 `defer`를 따로 덧붙일 필요는 없습니다.
+
+## 가져오는 문법을 읽는 기준
+
+| 표기 | 무엇을 가져올까요 |
+| --- | --- |
+| `import { menuData } from "./menu.js"` | 이름을 지정해 내보낸 값(named export) |
+| `import menu from "./menu.js"` | 해당 파일이 `export default`로 내보낸 대표 값 |
+| `import "./setup.js"` | 이름을 받지 않고 실행 과정의 효과를 이용하는 방식(side effect import) |
+
+위 표는 문법 비교용입니다. 도서관 파일은 이름을 지정해 내보냅니다. Node.js의 CommonJS(CJS)에서 보이는 `require`와 `module.exports`는 다른 모듈 문법입니다. Node.js가 실행하는 `build.mjs`는 확장자로 ESM임을 알리고, 브라우저가 읽는 `main.js`는 HTML에서 모듈로 지정합니다.
+
+<Callout type="info">
+  **콘솔에서 menuData가 없다고 나오면** 모듈 안에서 만든 이름은 기본적으로 그 파일의 범위(scope)에 있습니다. 개발 화면의 콘솔에서는 `(await import("/data/menu.js")).menuData.length`로 모듈을 직접 받아 여섯 항목을 확인할 수 있습니다.
+</Callout>
+
+다음 글 · [HTML의 class와 JavaScript의 class는 어떻게 다를까요](/clones/national-library-of-korea/02-2_class-instance)

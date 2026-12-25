@@ -1,0 +1,93 @@
+---
+title: '02-2. HTML의 class와 JavaScript의 class는 어떻게 다를까요'
+sidebarTitle: '02-2. 객체, 클래스와 인스턴스'
+description: '한 개의 메뉴를 예로 객체의 값과 기능부터 클래스, 인스턴스, 상속까지 설명합니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-2**
+
+`<ul class="gnb-menu">`와 `class AppNavigation extends HTMLElement`에는 같은 단어가 있습니다. 앞의 것은 요소에 붙인 분류 이름이고, 뒤의 것은 어떤 객체를 만들지 정의하는 자바스크립트 문법입니다.
+
+## 값에 이름을 붙여 한 묶음으로 만들기
+
+```js
+const menu = {
+  title: "자료검색",
+  readTitle() {
+    return this.title;
+  }
+};
+console.log(menu.readTitle());
+```
+
+중괄호 안에 이름과 값을 묶은 것을 **객체**(object)라고 합니다. 객체에 붙은 항목은 프로퍼티(property)입니다. `title`에는 글자가 들어 있고 `readTitle`은 실행할 수 있는 함수입니다. 객체를 통해 호출하는 이런 기능을 메서드(method)라고 합니다.
+
+`menu.readTitle()`로 부를 때 `this`는 점 앞의 `menu`를 가리킵니다. `return`이 `this.title`을 돌려주므로 ‘자료검색’이 출력됩니다.
+
+## 서로 다른 제목을 가진 두 개를 만들려면
+
+아래는 콘솔용 예제입니다. 실제 헤더에 있는 클래스에서 생성 규칙만 분리했습니다.
+
+```js
+class Menu {
+  opened = false;
+  constructor(title) {
+    this.title = title;
+  }
+  open() {
+    this.opened = true;
+  }
+}
+const first = new Menu("자료검색");
+const second = new Menu("컬렉션");
+first.open();
+console.log(first.opened, second.opened);
+```
+
+<StepTrace title="first.open()을 호출하기 전후" steps={[
+  [
+    "정의",
+    "class Menu",
+    "어떤 데이터와 기능을 가진 객체를 만들지 적습니다. 아직 두 메뉴가 생기지 않았습니다."
+  ],
+  [
+    "첫 생성",
+    "new Menu(\"자료검색\")",
+    "새 객체의 opened를 false로 두고 생성자에서 title을 채웁니다."
+  ],
+  [
+    "둘째 생성",
+    "new Menu(\"컬렉션\")",
+    "같은 정의를 사용해 별개의 객체를 만듭니다."
+  ],
+  [
+    "변경",
+    "true, false",
+    "first를 통해 open을 불렀습니다. second의 opened에는 대입이 없었습니다."
+  ]
+]} />
+
+`new`로 만들어진 개별 객체를 **인스턴스**(instance)라고 합니다. `constructor`는 생성할 때 호출되는 생성자입니다. `opened = false`는 각 객체가 가질 항목을 선언하는 **클래스 필드**(class field)입니다. 여기에 `let`이나 `const`를 쓰지 않는 이유는 함수 안에 잠깐 쓸 지역변수를 선언하는 자리와 문법이 다르기 때문입니다.
+
+## 도서관에서는 new가 어디에 있나요
+
+```js filename="navigation.js"
+export class AppNavigation extends HTMLElement {
+  // DOM에 연결될 때 자동 실행
+  connectedCallback() {
+    this.init();
+    this.bindEvents();
+  }
+  // 아래의 init과 bindEvents 메서드는 생략했습니다.
+}
+```
+
+`extends`는 이미 있는 기능을 물려받아 확장하는 **상속**(inheritance)을 뜻합니다. `HTMLElement`는 브라우저가 제공하는 HTML 요소의 기본 클래스입니다. 덕분에 `AppNavigation`에서 `this.querySelector`를 사용할 수 있습니다.
+
+이 프로젝트에서는 브라우저가 `app-navigation` 태그와 등록된 클래스를 연결합니다. 직접 생성자를 적지 않아 기본 생성자가 사용됩니다. 파생 클래스에 생성자를 직접 쓴다면 부모의 초기화인 `super()`를 거친 뒤 `this`를 사용합니다. [클래스 문법](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes)을 더 볼 수 있습니다.
+
+<Callout type="important">
+  **실제 메뉴의 열림 위치** 연습에서는 `opened`를 만들었지만 실제 메뉴는 `details.open`에 상태가 있습니다. 개발 화면에서 `document.querySelector("app-navigation").constructor.name`을 확인하면 `AppNavigation`입니다. 압축한 미리보기에서는 클래스 이름이 짧아질 수 있습니다.
+</Callout>
+
+다음 글 · [this.dialog를 dialog로 꺼내도 같은 창이 닫히는 이유](/clones/national-library-of-korea/02-3_this-destructuring)

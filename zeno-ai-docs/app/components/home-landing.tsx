@@ -8,30 +8,17 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { BrandLogo } from './brand-logo'
 import { MontageScope } from './montage-scope'
-import {
-  SiDaisyui,
-  SiJavascript,
-  SiNextdotjs,
-  SiRadixui,
-  SiReact,
-  SiShadcnui,
-  SiTailwindcss,
-  SiTypescript,
-} from 'react-icons/si'
-import { TbBook, TbCode, TbWorldWww, TbCpu, TbBrain, TbLayout } from 'react-icons/tb'
+import { SiJavascript } from 'react-icons/si'
+import { TbBook, TbCode, TbWorldWww, TbCpu, TbBrain, TbLayout, TbPlayerPlayFilled, TbPlayerStopFilled } from 'react-icons/tb'
 import styles from './home-library.module.css'
 // content/ 폴더를 스캔해 자동 생성되는 데이터 (scripts/gen-home-data.js — npm run dev/build 시 갱신)
 import homeData from './home-data.json'
 
-type PreviewKind = 'code' | 'browser' | 'sets' | 'chart' | 'sql'
-type AccentColor = 'blue' | 'green' | 'red' | 'amber'
 type Series = {
   title: string
   description: string
   href: string
   documentCount: number
-  preview: PreviewKind
-  accent: AccentColor
 }
 
 type SeriesGroup = {
@@ -41,14 +28,8 @@ type SeriesGroup = {
   series: Series[]
 }
 
-type Logo = { Icon: typeof SiReact; color: string }
+type Logo = { Icon: typeof TbBook; color: string }
 
-const techLogos = [
-  { label: 'JavaScript', Icon: SiJavascript, color: '#d4a900' },
-  { label: '웹 API', Icon: TbCode, color: '#16865c' },
-  { label: '네트워크', Icon: TbCpu, color: '#4678cf' },
-  { label: '인공지능', Icon: TbBrain, color: '#9463cb' },
-]
 const groups = homeData.groups as SeriesGroup[]
 
 const groupIcons: Record<string, Logo['Icon']> = {
@@ -63,28 +44,13 @@ const groupIcons: Record<string, Logo['Icon']> = {
 
 // 과목 폴더명 → 카드 로고
 const seriesLogos: Record<string, Logo> = {
-  javascript: techLogos[0],
-  api: techLogos[1],
-  network: techLogos[2],
-  llm: techLogos[3],
+  javascript: { Icon: SiJavascript, color: '#d4a900' },
+  api: { Icon: TbCode, color: '#16865c' },
+  network: { Icon: TbCpu, color: '#4678cf' },
+  llm: { Icon: TbBrain, color: '#9463cb' },
   portfolio: { Icon: TbWorldWww, color: '#246beb' },
   'national-library-of-korea': { Icon: TbBook, color: '#00705f' },
   'mini-browser': { Icon: TbCpu, color: '#915100' },
-  web_apis: { Icon: TbWorldWww, color: '#d4a900' },
-  coding_test: { Icon: TbCode, color: '#d4a900' },
-  typescript_fundamentals: { Icon: SiTypescript, color: '#3178c6' },
-  typescript_2: { Icon: SiTypescript, color: '#3178c6' },
-  typescript_3: { Icon: SiTypescript, color: '#3178c6' },
-  react_1: { Icon: SiReact, color: '#149eca' },
-  react_2: { Icon: SiReact, color: '#149eca' },
-  react_3: { Icon: SiReact, color: '#149eca' },
-  nextjs_1: { Icon: SiNextdotjs, color: 'var(--icon-neutral)' },
-  nextjs_2: { Icon: SiNextdotjs, color: 'var(--icon-neutral)' },
-  nextjs_3: { Icon: SiNextdotjs, color: 'var(--icon-neutral)' },
-  tailwind_css: { Icon: SiTailwindcss, color: '#06b6d4' },
-  shadcn_ui: { Icon: SiShadcnui, color: 'var(--icon-neutral)' },
-  radix_ui: { Icon: SiRadixui, color: 'var(--icon-neutral)' },
-  daisy_ui: { Icon: SiDaisyui, color: '#1ad1a5' },
 }
 
 function seriesLogo(href: string): Logo {
@@ -241,13 +207,23 @@ export function HomeLanding() {
               <video ref={videoRef} className={styles.overviewVideo} aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} loop muted playsInline preload="metadata">
                 <source src="/pong-work.mp4" type="video/mp4" />
               </video>
-              <button type="button" className={styles.motionButton} onClick={() => {
-                const video = videoRef.current
-                if (!video) return
-                if (video.paused) void video.play().catch(() => setPlaying(false))
-                else video.pause()
-              }}>
-                {playing ? '움직임 일시정지' : '움직임 재생'}
+              <button
+                type="button"
+                className={styles.motionButton}
+                aria-label={playing ? '배경 영상 정지' : '배경 영상 재생'}
+                onClick={() => {
+                  const video = videoRef.current
+                  if (!video) return
+                  if (video.paused) {
+                    void video.play().catch(() => setPlaying(false))
+                  } else {
+                    video.pause()
+                    video.currentTime = 0
+                  }
+                }}
+              >
+                {playing ? <TbPlayerStopFilled aria-hidden="true" /> : <TbPlayerPlayFilled aria-hidden="true" />}
+                {playing ? '정지' : '재생'}
               </button>
             </div>
             <GridJunctions bottom />

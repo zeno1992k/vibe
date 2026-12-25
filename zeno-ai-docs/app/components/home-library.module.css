@@ -249,6 +249,11 @@
 }
 
 .motionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
   position: absolute;
   z-index: 2;
   right: 16px;
@@ -260,6 +265,11 @@
   border-radius: 24px;
   cursor: pointer;
   font-size: 14px;
+}
+
+.motionButton svg {
+  width: 16px;
+  height: 16px;
 }
 
 .home :is(a, button, input):focus-visible {
@@ -407,7 +417,7 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease;
 }
 
 .seriesGrid > :only-child {
@@ -428,8 +438,6 @@
 
 .seriesCard:hover {
   border-color: var(--topic);
-  background: var(--topic-wash);
-  transform: translateY(-2px);
 }
 
 .seriesCard:focus-visible {
@@ -496,10 +504,6 @@
 
 .cardArrow {
   color: var(--assistive);
-}
-
-.seriesCard:hover .cardArrow {
-  color: var(--brand);
 }
 
 .emptyState {
@@ -687,8 +691,8 @@
   --junction-y: -50%;
   position: absolute;
   z-index: 12;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   background: var(--junction);
   pointer-events: none;
   transform: translate(var(--junction-x), var(--junction-y)) rotate(45deg);

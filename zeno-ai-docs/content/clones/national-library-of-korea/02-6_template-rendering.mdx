@@ -1,0 +1,100 @@
+---
+title: '02-6. Web DB를 열어도 세 링크가 보이지 않았던 이유'
+sidebarTitle: '02-6. template 복사와 메뉴 데이터'
+description: '중첩 배열을 읽고 template을 복사한 뒤 textContent 한 줄로 목록이 사라지는 상황을 재현합니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-6**
+
+‘Web DB’라는 제목은 정확히 보이는데 아래의 ‘통합검색’, ‘국외DB’, ‘국내DB’가 사라졌습니다. 데이터는 세 개 모두 있었습니다. 문제는 제목을 채우는 순간 목록이 놓인 위치였습니다.
+
+## 하나의 기록에서 여러 링크 꺼내기
+
+```js
+const item = {
+  title: "Web DB",
+  children: [
+    { title: "통합검색", href: "#" },
+    { title: "국외DB", href: "#" },
+    { title: "국내DB", href: "#" }
+  ]
+};
+console.log(item.children[1].title);
+```
+
+`data/menu.js`의 하위 항목 하나를 꺼낸 예입니다. 바깥 중괄호는 객체, 대괄호는 순서가 있는 배열입니다. 객체 안에 다른 배열이나 객체가 들어 있는 구조를 **중첩**(nesting)이라고 합니다. `[1]`은 두 번째 칸이어서 ‘국외DB’가 출력됩니다.
+
+## 원본 틀에서 복사본 만들기
+
+```html filename="navigation.html"
+<template id="sub-menu-template">
+  <li>
+    <details>
+      <summary class="gnb-sub-trigger"></summary>
+      <ul class="header-depth3"></ul>
+    </details>
+  </li>
+</template>
+```
+
+`template` 안쪽 내용은 브라우저가 그 자리에 표시하지 않습니다. `template.content`에 여러 자식을 한 번에 담는 **문서 조각**(DocumentFragment)으로 보관합니다. `cloneNode(true)`는 자손까지 복사합니다. `false`라면 조각만 복사되어 안쪽 `summary`를 찾을 수 없습니다.
+
+```js filename="navigation.js"
+const clone = template.content.cloneNode(true);
+const summary = clone.querySelector(".gnb-sub-trigger");
+const list = clone.querySelector(".header-depth3");
+summary.textContent = item.title;
+item.children.forEach((child) => {
+  list.append(this.createLink(child));
+});
+```
+
+`summary`와 `list`에는 복사한 요소를 가리키는 참조가 들어 있습니다. `child`는 반복할 때마다 넘겨받는 항목 한 개입니다. `createLink`가 만든 링크를 목록에 하나씩 붙입니다. 이런 식으로 데이터를 실제로 표시할 구조로 바꾸는 일을 렌더링(rendering)이라고 합니다.
+
+## 제목을 바꾸는 줄에서 왜 목록이 사라질까요
+
+아래 버튼으로 과거의 잘못된 구조를 재현한 결과를 따라가 보세요.
+
+<StepTrace title="ul을 summary 안에 넣어 놓았다면" steps={[
+  [
+    "처음",
+    "summary 안에 ul",
+    "목록이 제목의 자식입니다. list 변수도 그 목록을 가리킵니다."
+  ],
+  [
+    "제목 변경",
+    "summary.textContent = \"Web DB\"",
+    "기존 자식을 모두 빼고 글자 하나로 바꿉니다. 이때 ul도 떨어집니다."
+  ],
+  [
+    "반복",
+    "list.append(...) 세 번",
+    "변수에는 떨어진 ul의 참조가 남아 있습니다. 링크를 추가해도 화면의 구조 밖입니다."
+  ],
+  [
+    "수정",
+    "details 안에 summary와 ul",
+    "두 요소를 형제로 두면 제목 안을 바꾸어도 그 옆의 목록은 그대로 남습니다."
+  ]
+]} />
+
+직접 복사본으로 재현했을 때 `summary.textContent`를 바꾼 뒤 조각 안에서 `ul`을 다시 찾은 결과는 `null`이었습니다. 현재 코드의 `summary`와 `ul`은 같은 부모를 가진 형제입니다.
+
+또 다른 초기 오류는 `buttondataset`이라는 이름을 조회하다 발생했습니다. `button.dataset`에서 점은 버튼 객체의 `dataset` 항목을 읽으라는 표시입니다. 예를 들어 `data-index="1"`은 `button.dataset.index`로 읽으면 문자열 `"1"`입니다. 현재 모바일 메뉴는 이 속성 없이 반복문이 넘겨준 `index`로 `menuData[index]`를 선택합니다.
+
+## 붙이는 동작을 구분하는 기준
+
+| 기능 | 바꾸는 범위 |
+| --- | --- |
+| `createElement("a")` | 빈 링크 한 개를 새로 만듭니다. |
+| `append` / `appendChild` | 자식의 끝에 추가합니다. 앞의 함수는 여러 노드와 문자열도 받습니다. |
+| `replaceChildren()` | 자기 자신은 남기고 자식을 전부 비웁니다. |
+| `replaceWith(node)` | 자신이 있던 자리를 다른 노드로 바꿉니다. |
+
+[복사한 조각](https://developer.mozilla.org/en-US/docs/Web/API/Node/cloneNode)을 목록에 붙이면 그 안의 자식들이 이동하고 조각 자체는 비게 됩니다. 다음 항목에는 새 복사본이 필요합니다. 같은 `id`까지 반복되지 않도록 틀의 id는 복사할 내용 바깥에 둡니다.
+
+<Callout type="warning">
+  **글자를 표시할 때** `innerHTML`은 문자열을 HTML로 해석합니다. 이 메뉴는 제목을 `textContent`로 넣습니다. 링크 목적지는 별도 속성이므로 나중에 외부 데이터가 들어온다면 허용할 주소도 검토해야 합니다.
+</Callout>
+
+다음 글 · [링크를 한 번 눌렀는데 안내가 두 번 뜬다면](/clones/national-library-of-korea/02-7_event-listener)

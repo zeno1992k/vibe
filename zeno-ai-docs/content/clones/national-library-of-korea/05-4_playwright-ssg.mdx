@@ -1,0 +1,87 @@
+---
+title: '05-4. 브라우저를 열어 완성된 메뉴를 HTML로 저장하기'
+sidebarTitle: '05-4. Playwright와 사전 렌더링'
+description: '빌드가 첫 화면을 방문하고 주메뉴 수를 검사한 다음 하위 경로를 정리하고 저장하는 과정을 추적합니다.'
+---
+
+**국립중앙도서관 · 빌드와 미리보기 · 05-4**
+
+HTML을 복사하기만 하면 빈 메뉴 목록도 그대로 복사됩니다. 목록을 만드는 코드를 한 번 실행하고 결과를 저장하면 어떨까요? 이 프로젝트의 빌드 도구는 실제 브라우저를 프로그램으로 제어합니다.
+
+## 파일을 먼저 찾고 브라우저를 한 번 띄우기
+
+```js filename="build.mjs"
+const pages = globSync([
+  "index.html",
+  "pages/**/index.html"
+]);
+
+const browser = await chromium.launch();
+```
+
+**Playwright**는 코드를 통해 브라우저에서 주소를 열고 요소를 검사할 수 있는 도구입니다. `chromium`은 여기서 선택한 브라우저입니다. 창을 사람에게 띄우지 않고 실행하는 방식을 **헤드리스**(headless)라고 합니다.
+
+`launch()`는 실행 결과를 나중에 받을 수 있는 Promise를 반환합니다. `await`는 그 결과를 받은 뒤 다음 줄로 넘어갑니다. 파일마다 창을 새로 실행하는 비용을 줄이기 위해 브라우저는 반복문 밖에서 한 번 엽니다.
+
+## 한 페이지에서 수행하는 작업
+
+```js filename="build.mjs"
+const page = await browser.newPage();
+
+const response = await page.goto(`http://vanilla/${file}`, {
+  waitUntil: "domcontentloaded"
+});
+
+// 페이지 응답 확인
+if (!response?.ok()) {
+  throw new Error(`${file} 페이지 요청 실패`);
+}
+```
+
+`browser.newPage()`는 새 페이지를 만들고 `goto`는 지정한 주소로 이동합니다. `http://vanilla/`의 `vanilla`는 Compose의 내부 네트워크에서 쓰는 서비스 이름입니다. 내 PC의 브라우저에서는 `127.0.0.1:8100`으로 접속합니다.
+
+`DOMContentLoaded`는 문서 분석과 해당 시점에 기다려야 할 스크립트 실행이 끝났음을 알립니다. 나중에 받아오는 모든 데이터가 준비됐다는 보장은 없습니다. `response?.ok()`는 응답이 있을 때만 성공 여부를 묻고 `!`는 그 결과를 뒤집습니다. 응답이 없거나 성공 범위가 아니면 `throw new Error`로 진행을 중단합니다.
+
+<StepTrace title="첫 화면을 저장하는 조건" steps={[
+  [
+    "선택",
+    "page.locator",
+    ".gnb-menu 안의 .gnb-main-trigger를 찾을 기준을 정합니다."
+  ],
+  [
+    "검사",
+    "6 === menuData.length",
+    "실제 요소를 세어 자료의 주메뉴 개수와 비교합니다. 다르면 오류를 냅니다."
+  ],
+  [
+    "변환",
+    "page.evaluate",
+    "브라우저 안에서 script 속성과 링크, 그림 주소를 결과물에 맞춰 고칩니다."
+  ],
+  [
+    "저장",
+    "page.content → writeFileSync",
+    "현재 DOM을 HTML 문자열로 받아 dist/index.html에 씁니다."
+  ]
+]} />
+
+## 저장 직전 주소를 왜 다시 쓸까요
+
+예전에는 `dist/index.html`을 직접 열 때 `/main.css`가 드라이브 최상위의 파일을 가리켜 화면이 깨졌습니다. 현재 코드는 `relative(dirname(file), ".")`로 각 페이지에서 루트까지 가는 길을 구합니다. 첫 페이지처럼 계산 결과가 빈 문자열이면 `|| "."`로 현재 폴더를 씁니다.
+
+| 원래 주소 | 첫 화면을 저장한 결과 | 이유 |
+| --- | --- | --- |
+| `/main.css` | `./main.css` | 같은 폴더에서 스타일 찾기 |
+| `/` | `./index.html` | 홈 링크의 파일명까지 표시 |
+| `#main-content` | 그대로 유지 | 같은 문서 안에서 이동 |
+| `https://...` | 그대로 유지 | 외부 자원 |
+
+번들 형식에 맞게 `type="module"`을 제거하고 `defer`를 켭니다. HTML 분석을 마친 뒤 일반 스크립트를 실행하게 됩니다. [Playwright의 페이지 API](https://playwright.dev/docs/api/class-page) 중 `page.evaluate` 안은 브라우저, 바깥 파일 쓰기 코드는 Node.js에서 실행된다는 차이가 중요합니다.
+
+## 여섯 개가 열두 개로 늘어나지 않는 이유
+
+미리보기에는 메뉴 여섯 개가 이미 저장돼 있습니다. `renderMenu`가 `gnb.replaceChildren()`으로 기존 항목을 비우고 다시 여섯 개를 만듭니다. 직접 재호출했을 때 이전 첫 항목은 문서에서 분리됐고 개수는 여전히 6이었습니다. 반복문을 마치면 `page.close()`로 페이지를 닫고, 실행 중 오류가 발생해도 `finally`에서 `browser.close()`를 시도합니다.
+
+<Callout type="important">
+  **마지막 확인** 두 서버에서 JavaScript를 켠 뒤 PC와 모바일 주메뉴가 각각 여섯 개임을 확인했습니다. 미리보기에서 스크립트를 차단해도 목록은 남았습니다. 추가 페이지 탐색 규칙은 코드에 있지만 실제 하위 페이지를 추가했을 때는 그 주소와 자원 경로를 다시 확인해야 합니다.
+</Callout>

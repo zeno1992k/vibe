@@ -9,7 +9,6 @@ const CONTENT = path.join(ROOT, 'content')
 const OUT = path.join(ROOT, 'app', 'components', 'home-data.json')
 const overridesPath = path.join(ROOT, 'app', 'components', 'home-overrides.json')
 const overrides = fs.existsSync(overridesPath) ? JSON.parse(fs.readFileSync(overridesPath, 'utf8')) : {}
-const ACCENTS = ['blue', 'green', 'amber', 'red']
 
 async function readMeta(dir) {
   const file = path.join(dir, '_meta.js')
@@ -31,17 +30,8 @@ function frontmatterField(file, field) {
   return match?.[1] ?? null
 }
 
-function pickPreview(title) {
-  if (/sql|데이터베이스|database/i.test(title)) return 'sql'
-  if (/네트워크|network|web|api|브라우저/i.test(title)) return 'browser'
-  if (/수학|집합|이산|math/i.test(title)) return 'sets'
-  if (/통계|데이터|머신|딥|분석|chart/i.test(title)) return 'chart'
-  return 'code'
-}
-
 async function main() {
   const groups = new Map()
-  let accentIndex = 0
 
   async function walk(dir, trail) {
     const meta = await readMeta(dir)
@@ -61,8 +51,6 @@ async function main() {
           title + ' 과목 — 총 ' + documents.length + '편',
         href: '/' + relative + '/' + first,
         documentCount: documents.length,
-        preview: pickPreview(title),
-        accent: ACCENTS[accentIndex++ % ACCENTS.length],
       }
       if (!groups.has(groupTitle)) groups.set(groupTitle, [])
       groups.get(groupTitle).push(series)

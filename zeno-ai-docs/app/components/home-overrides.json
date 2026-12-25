@@ -1,7 +1,7 @@
 {
   "_설명": "홈 카드 설명을 직접 지정하고 싶을 때 쓰는 파일. 키 = 과목 폴더명, 값 = 카드 설명 한 줄. 없으면 그 과목 첫 문서의 frontmatter description 사용.",
   "javascript": "배열과 객체부터 비동기 검색, 브라우저 API까지 예약 화면을 예로 들며 정리한 JavaScript 기록입니다.",
-  "national-library-of-korea": "KRDS 헤더의 로고와 본문 바로가기부터 PC 메가 메뉴, 모바일 전체메뉴까지 키보드로 따라갑니다.",
+  "national-library-of-korea": "Docker로 개발 환경을 열고 KRDS 헤더를 만들며 JavaScript 클래스와 템플릿, 접근성, 정적 빌드를 익힙니다.",
   "portfolio": "우주 대문의 첫 요청부터 Three.js 구체와 본문 전환까지, 직접 만든 Node.js 서버와 화면을 따라갑니다.",
   "mini-browser": "첫 C++ 프로그램을 직접 빌드하고, 브라우저가 글자를 읽고 화면에 그리는 과정까지 살펴봅니다."
 }

@@ -4,7 +4,6 @@ import { Layout } from 'nextra-theme-docs'
 import { Head } from 'nextra/components'
 import { getPageMap } from 'nextra/page-map'
 import type { PageMapItem } from 'nextra'
-import { AiStudyAssistant } from './components/ai-study-assistant'
 import { AuthProvider } from './components/auth-provider'
 import { CopyAttribution } from './components/copy-attribution'
 import { DocsNavbar } from './components/docs-navbar'
@@ -97,7 +96,6 @@ export default async function RootLayout({
             editLink={null}
           >
             <CopyAttribution />
-            <AiStudyAssistant />
             <ReadStatusSidebarMarks />
             {children}
           </Layout>

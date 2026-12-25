@@ -1,0 +1,67 @@
+---
+title: '02-4. openMenu 뒤의 괄호는 왜 사라졌을까요'
+sidebarTitle: '02-4. 함수, 콜백과 화살표 함수'
+description: '모바일 열기 버튼에서 함수를 넘기는 것과 호출하는 것, 두 방식에 따라 달라지는 this를 비교합니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-4**
+
+`openButton.addEventListener("click", this.openMenu)`에서 `openMenu`는 함수입니다. 함수를 실행할 때 붙이던 괄호가 빠져 있습니다. 이 자리에 `()`를 붙이면 사용자가 누르기 전에 창이 열릴 수 있습니다.
+
+## 함수도 보관하고 전달할 수 있는 값입니다
+
+```js
+function say() { return "전체메뉴"; }
+const later = say;
+const now = say();
+console.log(typeof later, typeof now);
+console.log(later());
+```
+
+`say`는 함수 객체, `say()`는 실행해서 받은 문자열입니다. 첫 출력은 `function string`이고 둘째는 ‘전체메뉴’입니다. 함수가 다른 값처럼 변수에 들어가고 인자로 전달될 수 있는 성질을 가리켜 **일급 객체**(first-class object)라고 합니다.
+
+`function say() {}`는 함수 선언식입니다. `const say = function () {}`처럼 변수에 함수 표현식을 담을 수도 있습니다. `const say = () => "전체메뉴"`는 화살표 함수입니다. 셋은 각각 별개의 예시입니다.
+
+## 이벤트가 오면 누가 함수를 부를까요
+
+```js filename="mobile-menu.js"
+openButton.addEventListener("click", this.openMenu);
+```
+
+```js filename="mobile-menu.js"
+openMenu = () => {
+  this.dialog.showModal();
+};
+```
+
+위쪽은 클릭할 때 실행할 함수, 즉 **콜백**(callback)을 등록합니다. 아래쪽은 그 함수가 하는 일입니다. `this.dialog`를 찾으려면 `this`가 모바일 메뉴 인스턴스를 가리켜야 합니다.
+
+<StepTrace title="같은 동작을 두 방식으로 등록한다면" steps={[
+  [
+    "일반 메서드",
+    "menu.openMenu()",
+    "점 앞에 menu를 두고 직접 호출하면 함수 안의 this가 menu입니다."
+  ],
+  [
+    "함수만 전달",
+    "button.addEventListener",
+    "일반 함수를 DOM 리스너로 넘기면 실행 중 this는 등록 대상인 버튼입니다. 이 버튼에는 dialog 항목이 없습니다."
+  ],
+  [
+    "현재 구현",
+    "openMenu = () => …",
+    "화살표 함수는 만들어진 자리의 this를 사용합니다. 클래스 필드가 준비될 때의 모바일 메뉴를 기억합니다."
+  ]
+]} />
+
+주변 코드에서 `this`를 정하는 성질을 **렉시컬 this**(lexical this)라고 합니다. 일반 함수도 `const handler = menu.openMenu.bind(menu)`로 호출 대상을 정한 새 함수를 만들어 둘 수 있습니다. `call(menu, a)`와 `apply(menu, [a])`는 즉시 실행하며 인자를 전달하는 모양이 다릅니다.
+
+## 모든 함수를 화살표로 쓰지 않은 이유
+
+클래스의 `renderMenu() { ... }` 같은 메서드는 여러 인스턴스가 공통으로 찾는 객체인 **프로토타입**(prototype)에 있습니다. 객체 자신에게 없는 기능을 연결된 원형에서 차례대로 찾는 구조가 프로토타입 체인입니다. 반면 필드에 만든 화살표 함수는 각 인스턴스에 하나씩 생깁니다.
+
+<Callout type="important">
+  **이벤트를 뗄 때도 같은 함수가 필요합니다.** `bind`를 등록과 제거 시점에 각각 호출하면 새 함수 두 개가 생깁니다. 도서관 코드는 `this.openMenu`에 저장된 같은 함수를 사용합니다.
+</Callout>
+
+다음 글 · [app-navigation은 언제부터 동작할까요](/clones/national-library-of-korea/02-5_web-components)

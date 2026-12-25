@@ -64,6 +64,8 @@ desktop.ini
 .env.example
 
 
+/docs/
+/logs/codex/
 /references/
 /ailog/
 /_보관/

@@ -1,0 +1,66 @@
+---
+title: '04-1. 그림만 있는 닫기 버튼의 이름은 어디서 올까요'
+sidebarTitle: '04-1. 접근 가능한 이름과 설명'
+description: '로고, 바구니, 전체메뉴의 실제 접근성 정보를 비교해 alt, aria-label, aria-labelledby를 구분합니다.'
+---
+
+**국립중앙도서관 · 웹 접근성 · 04-1**
+
+화면에 X 그림이 보이면 우리는 닫기 버튼이라고 짐작합니다. 화면을 읽어 주는 프로그램에는 무엇을 전달해야 이 버튼의 목적을 알 수 있을까요?
+
+## 브라우저가 정리하는 세 가지 정보
+
+**WAI**는 Web Accessibility Initiative, 웹 접근성을 위한 W3C의 활동입니다. 그중 **WAI-ARIA**는 동적인 웹 화면의 역할과 상태 등을 보조 기술에 전달하는 표준입니다. 브라우저가 문서에서 필요한 의미를 추려 만든 구조를 접근성 트리(accessibility tree)라고 합니다.
+
+| 정보 | 알고 싶은 것 | 도서관 예시 |
+| --- | --- | --- |
+| 역할(role) | 무엇을 조작하는가 | 버튼 |
+| 이름(accessible name) | 어떤 버튼인가 | 전체메뉴 닫기 |
+| 설명(accessible description) | 더 필요한 안내가 있는가 | 이 버튼에는 별도 설명이 없습니다. |
+
+`<button>`은 브라우저가 기본으로 버튼이라고 이해합니다. 이런 기본 의미를 **네이티브 시맨틱**(native semantics)이라고 합니다. `div`에 `role="button"`만 붙여도 같은 키보드 동작까지 자동으로 생기지는 않습니다.
+
+## 눈에 보이는 글자가 있으면 그 글자부터
+
+```html
+<button type="button" aria-label="전체메뉴 닫기">
+  <i class="svg-icon ico-modal-close" aria-hidden="true"></i>
+</button>
+```
+
+`ico-modal-close`는 KRDS가 그릴 X 모양을 고릅니다. 동작은 바깥쪽 버튼이 담당합니다. 버튼 안에 글자가 없어 `aria-label`에 완성된 이름을 썼습니다. 아이콘은 장식이어서 `aria-hidden="true"`로 제외했습니다.
+
+<StepTrace title="현재 화면에서 이름을 얻는 네 가지 경로" steps={[
+  [
+    "로고",
+    "img의 alt",
+    "링크 안에 그림만 있습니다. 대체 텍스트에서 도서관 포트폴리오 홈을 얻습니다."
+  ],
+  [
+    "바구니",
+    "링크 안의 글자",
+    "그림의 alt는 비었습니다. 옆에 적힌 바구니가 한 번만 이름에 들어갑니다."
+  ],
+  [
+    "닫기",
+    "aria-label",
+    "그림을 제외하고 남는 글자가 없어 전체메뉴 닫기를 직접 지정합니다."
+  ],
+  [
+    "창",
+    "aria-labelledby",
+    "mobile-menu-heading이라는 id를 찾아 그 요소의 글자인 전체메뉴를 창 이름으로 씁니다."
+  ]
+]} />
+
+## 이름을 두 번 주면 둘 다 읽을까요
+
+보통 버튼에서는 유효한 `aria-labelledby`가 가리킨 글자, `aria-label`, 안쪽 글자 순서로 이름을 구합니다. 이름을 주는 방법을 여러 개 쌓으면 의도한 문구가 가려질 수 있습니다. [WAI의 이름과 설명 계산 안내](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)에서 요소별 차이를 볼 수 있습니다.
+
+추가 설명이 필요할 때는 `aria-describedby`로 설명 요소의 id를 연결할 수 있습니다. `aria-roledescription`은 역할을 어떻게 표현할지 보충하는 속성입니다. 두 속성 모두 버튼 이름을 만드는 용도로 쓰지 않습니다. 화면에서만 글자를 감추고 보조 기술에 남기는 방식은 흔히 스크린 리더 전용 텍스트라고 부릅니다. `display: none`은 보통 접근성 트리에서도 내용을 제거하므로 이런 용도에는 맞지 않습니다.
+
+<Callout type="info">
+  **직접 확인한 이름** Chrome의 접근성 정보에서 링크 ‘바구니’, 대화상자 ‘전체메뉴’, 버튼 ‘전체메뉴 닫기’를 확인했습니다. 실제 스크린 리더의 발화 순서는 기기와 설정에 따라 따로 확인합니다.
+</Callout>
+
+다음 글 · [현재 선택과 열림 상태는 왜 따로 표시할까요](/clones/national-library-of-korea/04-2_aria-states)

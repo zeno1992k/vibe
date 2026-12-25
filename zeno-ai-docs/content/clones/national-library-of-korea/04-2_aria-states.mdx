@@ -1,0 +1,69 @@
+---
+title: '04-2. 현재 선택과 열림 상태는 왜 따로 표시할까요'
+sidebarTitle: '04-2. ARIA 상태와 관계'
+description: '모바일 주메뉴의 눌림 상태와 PC 메뉴의 펼침 상태를 비교하고 숨김과 비활성화의 차이를 읽습니다.'
+---
+
+**국립중앙도서관 · 웹 접근성 · 04-2**
+
+모바일 전체메뉴에서 ‘컬렉션’을 누르면 왼쪽 배경색과 오른쪽 제목이 함께 바뀝니다. 색을 볼 수 없는 경우에도 선택한 항목을 알 수 있게 하는 값은 무엇일까요?
+
+```html filename="mobile-menu.html"
+<template id="mobile-main-template">
+  <li>
+    <button type="button" class="mobile-main-trigger"
+            aria-controls="mobile-menu-content" aria-pressed="false"></button>
+  </li>
+</template>
+```
+
+## 관계는 고정하고 상태는 바꾸기
+
+`aria-controls`는 버튼이 어떤 영역을 바꾸는지 알려 줍니다. 여섯 버튼 모두 같은 `mobile-menu-content`를 가리킵니다. `aria-pressed`는 현재 그 버튼이 눌린 상태인지 알려 줍니다. 선택을 바꿀 때마다 값이 달라집니다.
+
+<StepTrace title="컬렉션을 선택한 순간" steps={[
+  [
+    "입력",
+    "selectedButton",
+    "방금 누른 컬렉션 버튼 객체가 함수에 전달됩니다."
+  ],
+  [
+    "비교",
+    "button === selectedButton",
+    "반복 중인 버튼과 실제 버튼이 같은 대상인지 검사합니다."
+  ],
+  [
+    "표시",
+    "aria-pressed=\"true\"",
+    "같은 버튼만 참입니다. CSS도 이 속성을 읽어 배경과 글자색을 바꿉니다."
+  ],
+  [
+    "내용",
+    "mobile-menu-title",
+    "오른쪽 제목이 컬렉션으로 바뀌고 목록의 스크롤 위치가 맨 위로 돌아갑니다."
+  ]
+]} />
+
+## 흔히 혼동하는 네 가지 상태
+
+| 속성 | 표현하는 질문 | 어울리는 예 |
+| --- | --- | --- |
+| `aria-pressed` | 토글 버튼이 눌려 있는가 | 이 프로젝트의 모바일 분류 버튼 |
+| `aria-expanded` | 제어하는 내용이 펼쳐졌는가 | 직접 만든 펼침 버튼 |
+| `aria-current` | 여러 경로 중 현재 위치인가 | 탐색 링크 중 현재 페이지 |
+| `aria-selected` | 선택을 지원하는 구성 안에서 선택됐는가 | 탭 목록 안의 활성 탭 |
+
+현재 PC 메뉴는 `details`와 `summary`의 기본 열림 동작을 사용합니다. 모바일에서는 선택한 버튼이 눌린 상태를 표현합니다. 이 구성을 탭으로 바꾸려면 역할과 키보드 이동까지 함께 설계해야 합니다. [ARIA의 상태와 속성](https://www.w3.org/TR/wai-aria-1.2/#states_and_properties)을 기준으로 비교합니다.
+
+## 감추기와 조작 막기를 구별하기
+
+- `aria-hidden="true"`는 보조 기술에 전달되는 구조에서 제외합니다. 클릭이나 초점을 차단하지 않아 조작할 버튼 자체에 주면 안 됩니다.
+- `hidden` 또는 `display: none`으로 감추면 보통 배치에서 자리가 사라집니다. `visibility: hidden`은 보통 영역의 자리를 남깁니다.
+- `inert`는 영역 안의 클릭과 초점 이동을 막고 접근성 트리에서도 제외합니다. `showModal()`을 쓸 때 창 바깥에서 이와 같은 효과를 경험할 수 있습니다.
+- `disabled`는 지원하는 폼 요소를 실제로 비활성화합니다. `aria-disabled`는 의미를 전달하므로 필요한 조작 차단 코드를 따로 작성해야 합니다.
+
+<Callout type="important">
+  **화면과 속성을 함께 확인하기** 개발자 도구에서 `document.querySelectorAll('.mobile-main-trigger[aria-pressed="true"]').length`를 실행해 보세요. 하나를 고른 뒤 결과가 1이고 그 이름과 오른쪽 제목이 같은지 확인합니다.
+</Callout>
+
+다음 글 · [준비 중이라는 안내는 어떻게 전달하면 좋을까요](/clones/national-library-of-korea/04-3_aria-live)

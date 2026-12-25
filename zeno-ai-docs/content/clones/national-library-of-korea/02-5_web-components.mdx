@@ -1,0 +1,77 @@
+---
+title: '02-5. app-navigation은 언제부터 동작할까요'
+sidebarTitle: '02-5. 사용자 정의 요소와 생명주기'
+description: '직접 만든 태그가 브라우저에 등록되고 문서에 붙었다 떨어질 때 호출되는 메서드를 살펴봅니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-5**
+
+Elements에서 `<app-navigation>`을 찾았습니다. HTML 기본 태그 목록에 없는데 브라우저는 어떻게 이 안의 메뉴를 준비할까요?
+
+## 태그에 기능을 붙이는 한 줄
+
+```js filename="main.js"
+customElements.define("app-navigation", AppNavigation);
+```
+
+**웹 컴포넌트**(Web Components)는 재사용할 요소를 만드는 브라우저 기술들을 가리킵니다. **사용자 정의 요소**(custom element)는 그중 직접 태그 이름과 동작을 등록하는 기능입니다. HTML 기본 태그와 구별하기 위해 직접 정하는 이름에는 하이픈이 들어갑니다.
+
+`customElements`는 브라우저가 관리하는 등록 목록입니다. `define`의 첫 인자는 HTML 이름이고 두 번째 인자는 기능을 정의한 클래스입니다. 브라우저는 문서에 이미 있던 해당 태그에도 등록한 동작을 적용할 수 있습니다.
+
+## 연결과 분리를 직접 관찰하기
+
+다음 코드는 별도 연습용 페이지의 콘솔에서 한 번 실행합니다. 실제 메뉴에는 손대지 않고 안내 문자만 출력합니다.
+
+```js
+class TestMenu extends HTMLElement {
+  connectedCallback() { console.log("연결"); }
+  disconnectedCallback() { console.log("분리"); }
+}
+customElements.define("test-menu", TestMenu);
+const item = document.createElement("test-menu");
+document.body.append(item);
+item.remove();
+document.body.append(item);
+item.remove();
+```
+
+<StepTrace title="같은 item 한 개의 생명주기" steps={[
+  [
+    "생성",
+    "createElement",
+    "객체는 있지만 아직 화면의 문서에 연결하지 않았습니다."
+  ],
+  [
+    "연결",
+    "append → 연결",
+    "문서에 붙자 브라우저가 connectedCallback을 호출합니다."
+  ],
+  [
+    "분리",
+    "remove → 분리",
+    "화면에서 빠집니다. 변수 item은 여전히 그 객체를 가리킵니다."
+  ],
+  [
+    "재연결",
+    "연결 → 분리",
+    "같은 객체를 다시 붙이고 빼도 두 콜백이 다시 실행됩니다."
+  ]
+]} />
+
+이처럼 만들어져 사용되고 분리되는 과정을 **생명주기**(lifecycle)라고 부릅니다. 같은 이름으로 `define`을 두 번 하면 오류가 나므로 예제를 통째로 다시 실행하려면 연습용 페이지를 새로고침합니다.
+
+## 도서관의 초기화와 정리
+
+| 시점 | 실제 메서드 | 역할 |
+| --- | --- | --- |
+| 연결 | `init()` | 목록을 찾고 메뉴를 만듭니다. |
+| 연결 직후 | `bindEvents()` | 문서에서 클릭, 초점 이동, 키 입력을 받습니다. |
+| 분리 | `disconnectedCallback()` | 문서에 등록한 세 이벤트를 해제합니다. |
+
+요소 내부를 별도 트리로 캡슐화하는 기능은 Shadow DOM입니다. 이 메뉴는 일반 문서 안의 자식인 **Light DOM**을 사용합니다. 그래서 공통 스타일과 `document.querySelector`로 안쪽 요소에도 접근할 수 있습니다. HTML Template은 자식들을 반복 생성하기 위한 별도 기능입니다.
+
+<Callout type="info">
+  **직접 관찰한 결과** Chrome에서 개발 화면과 미리보기의 메뉴를 각각 떼었다가 같은 자리에 연결했습니다. 두 경우 모두 주메뉴는 여섯 개였습니다. [사용자 정의 요소의 콜백](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements)은 브라우저가 부르고 `init`과 `bindEvents`는 작성자가 직접 호출합니다.
+</Callout>
+
+다음 글 · [Web DB를 열어도 세 링크가 보이지 않았던 이유](/clones/national-library-of-korea/02-6_template-rendering)

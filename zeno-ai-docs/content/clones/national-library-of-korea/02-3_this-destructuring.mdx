@@ -1,0 +1,72 @@
+---
+title: '02-3. this.dialog를 dialog로 꺼내도 같은 창이 닫히는 이유'
+sidebarTitle: '02-3. this와 구조 분해'
+description: '값을 복사하는 경우와 같은 DOM 요소를 두 이름으로 가리키는 경우를 비교합니다.'
+---
+
+**국립중앙도서관 · JavaScript와 Web Components · 02-3**
+
+헤더 코드에서는 `this.dialog`를 꺼낸 다음 `dialog.close()`라고 씁니다. 꺼낸 것이 복사본이면 화면에 있는 원래 창은 왜 닫힐까요?
+
+## 점과 중괄호를 한 단계씩 읽기
+
+```js
+const { mobile, dialog } = this;
+```
+
+이 문장은 헤더의 함수 안에서 실행됩니다. 현재 헤더 객체에 있는 두 항목을 같은 이름의 지역변수로 꺼내는 **객체 구조 분해**(object destructuring)입니다. 오른쪽의 `this`에서 왼쪽에 적은 이름을 찾아옵니다.
+
+```js
+const mobile = this.mobile;
+const dialog = this.dialog;
+```
+
+위 두 줄은 같은 동작을 길게 쓴 형태입니다. 실제 창을 복제하는 함수는 어느 쪽에도 없습니다.
+
+## 값 하나와 객체 하나를 나란히 꺼내기
+
+```js
+const header = { count: 0, title: { text: "자료검색" } };
+let { count, title } = header;
+count = 1;
+title.text = "컬렉션";
+console.log(header.count, header.title.text);
+console.log(title === header.title);
+```
+
+<StepTrace title="두 줄의 출력이 달라지는 지점" steps={[
+  [
+    "처음",
+    "count = 0",
+    "숫자는 원시값입니다. 변수에 숫자 0이 들어갑니다."
+  ],
+  [
+    "다시 대입",
+    "count = 1",
+    "지역변수에만 1을 넣었습니다. header.count에는 여전히 0이 있습니다."
+  ],
+  [
+    "객체 안쪽",
+    "title.text = \"컬렉션\"",
+    "title과 header.title이 같은 객체를 가리킵니다. 그 객체 안의 text가 바뀝니다."
+  ],
+  [
+    "결과",
+    "0 컬렉션 / true",
+    "첫 줄에 두 값이 보이고 같은 객체인지 묻는 두 번째 줄은 참입니다."
+  ]
+]} />
+
+숫자와 문자열처럼 객체가 아닌 기본값을 **원시값**(primitive)이라고 합니다. 객체를 다룰 때는 어떤 객체를 가리키는지 알려 주는 값인 **참조**(reference)가 복사됩니다. `===`로 두 객체를 비교할 때는 같은 대상을 가리키는지 검사합니다.
+
+## 아예 다른 객체로 바꾸면 어떻게 될까요
+
+앞의 실습에 `title = { text: "도서관 소개" }`를 덧붙이면 지역변수 `title`의 대상만 새 객체가 됩니다. `header.title.text`는 여전히 ‘컬렉션’입니다. `const`로 꺼냈다면 이름 자체에 새 값을 대입하는 줄에서 오류가 납니다. 객체 안쪽의 쓰기 가능한 속성은 바꿀 수 있습니다.
+
+`{ ...header }`처럼 바깥 한 겹만 복사하는 방식을 **얕은 복사**(shallow copy)라고 합니다. 안쪽 `title`까지 독립된 데이터가 필요하면 복제 가능한 일반 데이터에 `structuredClone(header)` 같은 **깊은 복사**(deep copy)를 검토합니다. DOM 요소에는 이 방법을 쓸 수 없습니다.
+
+<Callout type="info">
+  **실제 화면에서 검산하기** `const h = document.querySelector("app-header")` 다음에 `h.dialog === document.querySelector("#mobile-menu")`를 실행하면 참입니다. 그래서 `dialog.close()`가 화면에 있는 대화상자에 작용합니다.
+</Callout>
+
+다음 글 · [openMenu 뒤의 괄호는 왜 사라졌을까요](/clones/national-library-of-korea/02-4_function-this)
