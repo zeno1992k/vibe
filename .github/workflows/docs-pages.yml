@@ -1,9 +1,10 @@
-name: Deploy Zeno AI Docs
+name: Deploy Vibe projects
 on:
   push:
     branches: [main]
     paths:
       - 'zeno-ai-docs/**'
+      - '.github/pages/**'
       - '.github/workflows/docs-pages.yml'
   workflow_dispatch:
 
@@ -33,12 +34,15 @@ jobs:
       - run: npm run lint
       - run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /vibe
-          NEXT_PUBLIC_SITE_URL: https://zeno1992k.github.io/vibe
+          NEXT_PUBLIC_BASE_PATH: /vibe/zeno-ai-docs
+          NEXT_PUBLIC_SITE_URL: https://zeno1992k.github.io/vibe/zeno-ai-docs
           NODE_OPTIONS: --max-old-space-size=6144
+      - name: Assemble project sites
+        working-directory: .
+        run: node .github/pages/assemble.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: zeno-ai-docs/out
+          path: _site
 
   deploy:
     needs: build
