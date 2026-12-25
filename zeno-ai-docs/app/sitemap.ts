@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = collectRoutes(await getPageMap()).filter(isVisibleDocumentRoute)
 
   return routes.map((route) => ({
-    url: new URL(route, SITE_URL).href,
+    url: new URL(route.slice(1) + (process.env.NEXT_PUBLIC_BASE_PATH && route !== '/' ? '/' : ''), SITE_URL + '/').href,
     changeFrequency: 'monthly',
     priority: route === '/' ? 1 : 0.7,
   }))

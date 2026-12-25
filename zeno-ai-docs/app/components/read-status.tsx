@@ -81,7 +81,8 @@ function today() {
 }
 
 function hrefSelector(href: string) {
-  const escaped = href.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  const base = process.env.NEXT_PUBLIC_BASE_PATH || ''
+  const escaped = (base + href + (base ? '/' : '')).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 
   return `aside a[href="${escaped}"]::after`
 }

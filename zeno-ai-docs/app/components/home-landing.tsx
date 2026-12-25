@@ -205,7 +205,7 @@ export function HomeLanding() {
 
             <div className={styles.overviewMedia} data-gsap="overview-panel">
               <video ref={videoRef} className={styles.overviewVideo} aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} loop muted playsInline preload="metadata">
-                <source src="/pong-work.mp4" type="video/mp4" />
+                <source src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/pong-work.mp4'} type="video/mp4" />
               </video>
               <button
                 type="button"

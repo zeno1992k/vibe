@@ -18,7 +18,7 @@ export function BrandLogo({
         className="brand-logo-light"
         height={size}
         priority={priority}
-        src="/zenoLogo.svg"
+        src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/zenoLogo.svg'}
         width={size}
       />
       <Image
@@ -26,7 +26,7 @@ export function BrandLogo({
         className="brand-logo-dark"
         height={size}
         priority={priority}
-        src="/zenoLogo-dark.svg"
+        src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/zenoLogo-dark.svg'}
         width={size}
       />
     </span>

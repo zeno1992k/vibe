@@ -4,7 +4,6 @@ import { Layout } from 'nextra-theme-docs'
 import { Head } from 'nextra/components'
 import { getPageMap } from 'nextra/page-map'
 import type { PageMapItem } from 'nextra'
-import { AuthProvider } from './components/auth-provider'
 import { CopyAttribution } from './components/copy-attribution'
 import { DocsNavbar } from './components/docs-navbar'
 import { ReadStatusSidebarMarks } from './components/read-status'
@@ -87,19 +86,17 @@ export default async function RootLayout({
         }}
       />
       <body>
-        <AuthProvider>
-          <Layout
-            navbar={<DocsNavbar key="docs-navbar" pageMap={pageMap} />}
-            pageMap={pageMap}
-            sidebar={{ autoCollapse: true, defaultMenuCollapseLevel: 1 }}
-            feedback={{ content: null }}
-            editLink={null}
-          >
-            <CopyAttribution />
-            <ReadStatusSidebarMarks />
-            {children}
-          </Layout>
-        </AuthProvider>
+        <Layout
+          navbar={<DocsNavbar key="docs-navbar" pageMap={pageMap} />}
+          pageMap={pageMap}
+          sidebar={{ autoCollapse: true, defaultMenuCollapseLevel: 1 }}
+          feedback={{ content: null }}
+          editLink={null}
+        >
+          <CopyAttribution />
+          <ReadStatusSidebarMarks />
+          {children}
+        </Layout>
       </body>
     </html>
   )

@@ -531,6 +531,16 @@ article > .nextra-breadcrumb {
   flex: none;
 }
 
+/* Nextra 목차에서 링크 없이 글자만 있는 그룹 제목은 첫 글에 가깝게 둔다. */
+:is(.nextra-sidebar, .nextra-mobile-nav) li:not(:has(> *)):not(:empty) {
+  margin-block: 0;
+  padding-block: 4px 0;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li:not(:has(> *)):not(:empty):not(:first-child) {
+  margin-top: 12px;
+}
+
 /* 문서 하단 읽음 체크 버튼 */
 .docs-read-status {
   display: flex;
@@ -721,7 +731,7 @@ html.dark .docs-navbar-panel-inner {
     padding-left: 0;
   }
 
-  .docs-navbar-tools > :not(.docs-navbar-account) {
+  .docs-navbar-tools > * {
     display: none !important;
   }
 
@@ -807,7 +817,7 @@ html.dark .docs-navbar-panel-inner {
     padding-left: 0;
   }
 
-  .docs-navbar-tools > :not(.docs-navbar-account) {
+  .docs-navbar-tools > * {
     display: none !important;
   }
 }

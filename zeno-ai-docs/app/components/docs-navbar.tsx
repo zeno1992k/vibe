@@ -7,7 +7,6 @@ import { Search } from 'nextra/components'
 import { ThemeSwitch, setMenu, useMenu } from 'nextra-theme-docs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { AuthAccount } from './auth-account'
 import { BrandLogo } from './brand-logo'
 
 interface NavNode {
@@ -254,7 +253,7 @@ export function DocsNavbar({ pageMap }: { pageMap: PageMapItem[] }) {
             )
           })}
         </div>
-        <div className="docs-navbar-tools"><Search /><ThemeSwitch /><AuthAccount /></div>
+        <div className="docs-navbar-tools"><Search /><ThemeSwitch /></div>
         <button ref={mobileTrigger} aria-label="메뉴" aria-expanded={mobileMenuOpen} className="docs-navbar-mobile-menu-button"
           onClick={() => setMenu(open => !open)} type="button">
           <span /><span /><span />
