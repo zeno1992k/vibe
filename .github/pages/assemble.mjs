@@ -17,19 +17,19 @@ const response = await fetch('https://api.github.com/markdown', {
   body: JSON.stringify({ text: readFileSync('README.md', 'utf8'), mode: 'gfm' }),
 })
 if (!response.ok) throw new Error('README rendering failed: ' + response.status)
+const markup = (await response.text()).replace(/<br\s*\/?><br\s*\/?>/gi, '<br>')
+cpSync('.github/pages/style.css', join(site, 'style.css'))
 writeFileSync(join(site, 'index.html'), `<!doctype html>
 <html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vibe · README</title>
-<style>
-body { max-width: 960px; margin: 32px auto; padding: 0 24px; font: 16px/1.6 system-ui,sans-serif; color: #1f2328; overflow-wrap: anywhere }
-h1,h2 { padding-bottom: .3em; border-bottom: 1px solid #d1d9e0 }
-a { color: #0969da }
-img { max-width: 100% }
-pre { overflow: auto }
-</style>
-<body>${await response.text()}</body>
+<title>vibe</title>
+<link rel="stylesheet" href="/vibe/style.css">
+</head>
+<body>
+<div class="container-lg px-3 my-5 markdown-body">${markup}</div>
+</body>
 </html>`)
 for (const [slug, output] of Object.entries(projects)) {
   if (!existsSync(join(output, 'index.html'))) throw new Error('Missing build: ' + slug)
