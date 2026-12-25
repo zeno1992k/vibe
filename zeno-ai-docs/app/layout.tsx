@@ -45,8 +45,8 @@ export const metadata: Metadata = {
     images: ['/og-image.png'],
   },
   icons: {
-    icon: '/favicon.ico',
-    apple: '/apple-icon.png',
+    icon: (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/favicon.ico',
+    apple: (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/apple-icon.png',
   },
 }
 
