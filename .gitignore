@@ -1,11 +1,11 @@
+docs/
 # Local notes and assistant configuration
-AGENTS.md
 CLAUDE.md
 GEMINI.md
 .agents/
 .claude/
 .codex/
-ailog/
+**/logs/codex/
 ai-log/
 private/
 references/

@@ -5,5 +5,5 @@
 *.tsbuildinfo
 
 /references/
-/ailog/
+/logs/codex/
 /_보관/
