@@ -331,9 +331,10 @@ export function HomeLanding() {
               <p>개발 노트와 프로젝트 작업 기록</p>
             </div>
             <nav aria-label="관련 링크" className={styles.footerNav}>
-              <a href="https://zeno1992k.tistory.com/" target="_blank" rel="noreferrer">Blog (새 창)</a>
-              {portfolioHref && <Link href={portfolioHref}>Portfolio</Link>}
-              <a href="https://github.com/zeno1992k" target="_blank" rel="noreferrer">GitHub (새 창)</a>
+              <a href="https://blog.naver.com/stcfs80" target="_blank" rel="noreferrer" aria-label="blog:naver 네이버 학습 일기, 새 탭에서 열기">blog:naver</a>
+              <button type="button" aria-label="blog 개발 블로그" onClick={() => window.alert('개발 블로그는 준비 중입니다.')}>blog</button>
+              <a href="https://zeno1992k.github.io/me/02-portfolio/public/index.html" target="_blank" rel="noreferrer" aria-label="portfolio 새 탭에서 열기">portfolio</a>
+              <a href="https://github.com/zeno1992k" target="_blank" rel="noreferrer" aria-label="github 새 탭에서 열기">github</a>
             </nav>
             <small className={styles.copyright}>© 2026 Zeno AI Docs</small>
             <div className={styles.studyTicker} aria-hidden="true">
