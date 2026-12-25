@@ -84,12 +84,13 @@ function getNavNodes(items: PageMapItem[]): NavNode[] {
 
 export function DocsNavbar({ pageMap }: { pageMap: PageMapItem[] }) {
   const pathname = decodeURIComponent(usePathname())
-  // 홈의 학습 순서는 유지하고 헤더에서만 Portfolio를 먼저 표시한다.
   const groups = useMemo(() => {
-    const items = getNavNodes(pageMap)
-    const index = items.findIndex(item => item.section === '/portfolio')
-    if (index > 0) items.unshift(...items.splice(index, 1))
-    return items
+    const order = Object.keys(metaOf(pageMap)).map(name => '/' + name)
+    const rank = (node: NavNode) => {
+      const index = order.indexOf(node.section)
+      return index === -1 ? order.length : index
+    }
+    return getNavNodes(pageMap).sort((a, b) => rank(a) - rank(b))
   }, [pageMap])
   const mobileMenuOpen = useMenu()
   const [openMenu, setOpenMenu] = useState<string | null>(null)

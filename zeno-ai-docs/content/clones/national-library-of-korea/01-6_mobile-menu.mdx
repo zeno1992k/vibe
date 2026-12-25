@@ -1,0 +1,130 @@
+---
+title: '01-6. 모바일 전체메뉴를 열면 배경은 어떻게 잠길까요'
+sidebarTitle: '01-6. 모바일 전체메뉴와 dialog'
+description: 'dialog의 이름과 첫 초점, 메뉴 선택 상태, PC 화면으로 넓혔을 때의 정리 동작을 따라갑니다.'
+---
+
+**국립중앙도서관 · KRDS 헤더 · 01-6**
+
+좁은 화면에서 전체메뉴를 엽니다. 아래에는 원래 페이지가 남아 있지만 Tab으로 그쪽 링크를 선택할 수 없습니다. 화면 전체를 흰색으로 덮었기 때문일까요? 실제로 그 역할을 맡은 한 줄은 `this.dialog.showModal()`입니다.
+
+## 버튼과 창, 제목을 먼저 연결하기
+
+아래는 `header.html`과 `mobile-menu.html`에서 관계를 확인하는 데 필요한 부분만 모은 예입니다.
+
+```html
+<button type="button" id="mobile-menu-open"
+        aria-haspopup="dialog" aria-controls="mobile-menu">
+  전체메뉴
+</button>
+
+<dialog id="mobile-menu" aria-labelledby="mobile-menu-heading">
+  <h2 id="mobile-menu-heading">전체메뉴</h2>
+  <button type="button" id="mobile-menu-close" aria-label="전체메뉴 닫기">
+    <i class="svg-icon ico-modal-close" aria-hidden="true"></i>
+  </button>
+</dialog>
+```
+
+`button`은 누르면 동작하는 요소이고 `dialog`는 대화상자입니다. `type="button"`으로 일반 동작용 버튼이라고 정했습니다. 다른 주소로 가는 링크와 달리 현재 화면의 상태가 바뀝니다.
+
+**ARIA**(Accessible Rich Internet Applications)는 보조 기술에 역할, 이름, 상태, 관계 등을 전달하는 데 쓰입니다. 브라우저는 HTML과 이런 정보를 읽어 **접근성 트리**(accessibility tree)를 만듭니다. 스크린 리더는 이 구조를 이용합니다.
+
+| 표시 | 읽는 방향 | 여기서 전달하는 정보 |
+| --- | --- | --- |
+| `aria-haspopup="dialog"` | 여는 버튼에서 | 이 버튼으로 대화상자가 열림 |
+| `aria-controls="mobile-menu"` | 버튼 → dialog의 id | 제어할 대상 |
+| `aria-labelledby="mobile-menu-heading"` | dialog → h2의 id | 화면에 있는 제목으로 창의 이름을 정함 |
+| `aria-label="전체메뉴 닫기"` | 닫기 버튼 자체 | 보이는 글자가 없는 버튼의 이름을 직접 씀 |
+| `aria-hidden="true"` | 아이콘 자체 | 장식 그림을 이름에서 제외 |
+
+`aria-labelledby`는 **labelled by**, 즉 ‘무엇으로 이름이 붙었는가’로 읽습니다. `aria-label`에는 읽을 문구를, `aria-labelledby`에는 그 문구를 가진 요소의 id를 적습니다. id 앞에 `#`을 붙이지 않습니다. 이 연결만으로 창이 열리지는 않습니다.
+
+## 창을 여는 코드와 그 뒤의 초점
+
+```js filename="mobile-menu.js"
+openMenu = () => {
+  this.dialog.showModal();
+};
+
+closeMenu = () => {
+  this.dialog.close();
+};
+```
+
+`this.dialog`에는 `this.querySelector("#mobile-menu")`로 찾은 요소가 들어 있습니다. `show()`로 연 비모달(non-modal) 대화상자는 배경과도 상호작용할 수 있습니다. `showModal()`은 대화상자를 **최상위 레이어**(top layer)로 올리고 바깥 문서의 상호작용을 제한합니다. `close()`로 닫고 일반적으로 Escape로도 닫을 수 있습니다.
+
+<StepTrace title="열기부터 닫기까지 Chrome에서 확인한 순서" steps={[
+  [
+    "시작",
+    "#mobile-menu-open",
+    "화면에 보이는 전체메뉴 버튼이 열기 동작을 맡습니다."
+  ],
+  [
+    "모달 열기",
+    "showModal()",
+    "같은 문서에서 창 바깥 영역은 비활성 상태가 됩니다."
+  ],
+  [
+    "첫 초점",
+    "#mobile-menu-close",
+    "현재 구조에는 autofocus가 없고 닫기 버튼이 첫 번째로 초점을 받았습니다."
+  ],
+  [
+    "Escape",
+    "#mobile-menu-open",
+    "창을 닫은 뒤 처음 열었던 버튼으로 초점이 돌아왔습니다."
+  ]
+]} />
+
+이렇게 뒤쪽의 조작을 제한하는 상태를 **inert**라고 합니다. `aria-hidden`으로만 숨긴 요소는 여전히 키보드로 접근할 수 있어 두 동작을 혼동하면 안 됩니다. 모달 뒤쪽을 꾸미는 CSS 가상 요소는 `::backdrop`입니다. 지금 창은 `100dvh`로 브라우저의 변하는 화면 높이를 채웁니다.
+
+`autofocus`는 처음 초점을 받을 요소를 명시하고 싶을 때 씁니다. 모달 안에서만 이동하도록 관리하는 방식을 포커스 트랩(focus trap)이라고도 합니다. 키보드로 닫고 다시 나올 길을 제공해야 합니다. [HTML dialog의 기본 동작](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog)을 먼저 확인하면 직접 키 입력을 가로채야 하는지 판단하기 쉽습니다.
+
+## ‘컬렉션’을 누르면 바뀌는 세 곳
+
+```js filename="mobile-menu.js"
+this.buttons.forEach((button) => {
+  button.setAttribute("aria-pressed", button === selectedButton);
+});
+
+this.querySelector(".mobile-menu-title").textContent = menu.title;
+list.replaceChildren();
+```
+
+`forEach`는 주메뉴 버튼을 하나씩 꺼내 괄호 안 함수를 실행합니다. `button === selectedButton`은 둘이 같은 버튼 객체일 때만 참입니다. `setAttribute`가 그 결과를 HTML 속성에 적습니다.
+
+1. **왼쪽 버튼**에 `aria-pressed="true"`가 하나만 남습니다. CSS도 이 값을 골라 선택 색을 바꿉니다.
+2. **오른쪽 제목**이 ‘컬렉션’으로 바뀝니다. 열기·닫기를 뜻하는 `aria-expanded`와 현재 버튼의 눌림 상태는 의미가 다릅니다.
+3. **오른쪽 목록**은 `replaceChildren()`으로 비운 뒤 새 하위 항목을 붙입니다. 마지막에 `scrollTop = 0`으로 목록 맨 위를 보여 줍니다.
+
+## 창을 넓히면 CSS만 바꿔도 될까요
+
+전체메뉴를 연 채 화면을 넓혀 여는 버튼만 감추면, 모달이 여전히 배경 조작을 막을 수 있습니다. `components/header/header.js`가 같은 경계에서 열린 상태까지 정리합니다.
+
+```js filename="header.js"
+this.mobile = window.matchMedia("(max-width: 63rem)");
+this.mobile.addEventListener("change", this.closeHiddenMenu);
+```
+
+```js filename="header.js"
+closeHiddenMenu = () => {
+  const { mobile, dialog } = this;
+
+  if (mobile.matches) {
+    const menu = this.querySelector('details[name="main-menu"][open]');
+    if (menu) menu.open = false;
+  } else {
+    dialog.close();
+  }
+};
+```
+
+`matchMedia`는 화면이 조건에 맞는지 관찰하는 **MediaQueryList** 객체를 줍니다. `matches`는 현재 조건의 참과 거짓입니다. `change`는 조건의 결과가 참에서 거짓으로, 또는 거짓에서 참으로 바뀔 때 발생합니다.
+
+- **PC에서 모바일로** 좁히면 `mobile.matches`가 참이 되고, 열려 있던 PC 메뉴의 `open`을 끕니다.
+- **모바일에서 PC로** 넓히면 거짓이 되고, 모바일 대화상자의 `close()`를 호출합니다.
+
+<Callout type="important">
+  **검증 범위** Chrome의 좁은 화면에서 ‘컬렉션’ 버튼 상태와 오른쪽 제목이 함께 바뀌고 양방향 크기 전환 때 숨겨진 쪽 메뉴가 닫혔습니다. 실기기에서의 터치와 화면 회전, 스크린 리더의 실제 발화 및 창 크기 변경 직후의 초점 위치는 추가 확인 항목입니다.
+</Callout>

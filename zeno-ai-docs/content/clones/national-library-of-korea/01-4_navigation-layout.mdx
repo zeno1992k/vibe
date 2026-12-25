@@ -1,0 +1,128 @@
+---
+title: '01-4. 메뉴 배경은 끝까지, 링크는 가운데 정렬하기'
+sidebarTitle: '01-4. 메가 메뉴와 반응형 CSS'
+description: '주메뉴를 기준으로 패널을 놓고 색상 경계와 열 너비를 계산한 뒤 1008px에서 화면이 바뀌는 이유를 알아봅니다.'
+---
+
+**국립중앙도서관 · KRDS 헤더 · 01-4**
+
+‘자료검색’을 열었을 때 흰 배경은 창 양끝에 닿습니다. 링크는 로고와 같은 선에서 시작합니다. 한 요소의 너비로 두 조건을 맞추기 어려워 바깥 패널과 안쪽 목록을 나눴습니다.
+
+## 패널은 어느 요소를 기준으로 놓일까요
+
+보통 블록을 하나 추가하면 다음 내용이 아래로 밀립니다. 이 기본 배치를 **일반 흐름**(normal flow)이라고 합니다. 메뉴는 본문 위로 겹쳐야 하므로 패널을 그 흐름에서 꺼냅니다. 핵심 선언만 모으면 이렇습니다.
+
+```css
+#krds-header .krds-main-menu { position: relative; }
+#krds-header .krds-main-menu > .inner { position: static; }
+#krds-header .gnb-menu { position: static; }
+#krds-header .gnb-menu > li,
+#krds-header .gnb-menu details { position: static; }
+```
+
+```css filename="navigation.css"
+#krds-header .submenu-panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  background-color: var(--color-white);
+  border-top: 1px solid var(--color-border);
+}
+```
+
+`relative`는 원래 자리를 유지하면서 안쪽 요소가 위치를 재는 기준을 만들어 줍니다. `absolute`는 일반 흐름에서 빠져나와 **기준 영역**(containing block)을 기준으로 배치됩니다. 이 구조에서는 중간 요소를 `static`으로 두어 넓은 주메뉴가 기준이 됩니다.
+
+`top: 100%`는 기준의 높이만큼 아래, 즉 주메뉴 바로 밑에서 시작하라는 뜻입니다. `inset-inline: 0`은 이 문서에서 왼쪽과 오른쪽 간격을 모두 0으로 둡니다. 개발자 도구에서 `li`에 임시로 `position: relative`를 넣고 패널이 기준으로 삼는 폭이 어떻게 달라지는지 관찰해 보세요.
+
+## 배경을 채우고 목록을 가운데 놓기
+
+```css
+#krds-header .header-submenu {
+  width: calc(100% - 3.2rem);
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+```
+
+**rem**은 일반 CSS 속성에서 루트 요소의 글자 크기를 한 단위로 씁니다. 이 화면에서 측정한 루트 글자 크기는 10px입니다. `--content-width`는 `128rem`이므로 최대 너비는 `128 × 10 = 1280px`입니다.
+
+<StepTrace title="창 폭 1350px에서 안쪽 목록 계산하기" steps={[
+  [
+    "양옆 여유",
+    "3.2 × 10 = 32px",
+    "calc에서 처음에 확보할 양쪽 여유의 합입니다."
+  ],
+  [
+    "희망 너비",
+    "1350 − 32 = 1318px",
+    "바깥 패널의 폭에서 여유를 뺍니다."
+  ],
+  [
+    "최대 너비",
+    "1280px",
+    "1318px가 상한을 넘기 때문에 실제 목록 폭은 1280px입니다."
+  ],
+  [
+    "가운데 정렬",
+    "(1350 − 1280) ÷ 2 = 35px",
+    "남은 70px를 auto 여백이 좌우에 똑같이 나눕니다."
+  ]
+]} />
+
+## 회색과 흰색이 섞이지 않는 이유
+
+```css filename="navigation.css"
+#krds-header .header-submenu {
+  --column-width: 26rem;
+  position: relative;
+  min-height: 24rem;
+  padding-block: 1.6rem;
+  background: linear-gradient(to right,
+    var(--color-background) var(--column-width),
+    var(--color-white) var(--column-width)
+  );
+}
+```
+
+`linear-gradient`는 직선을 따라 색을 바꿉니다. 첫 색의 끝과 다음 색의 시작이 똑같이 `26rem`입니다. 섞일 구간이 0이어서 경계가 딱 끊깁니다. 이런 경계를 **하드 스톱**(hard stop)이라고 부릅니다. 같은 변수로 왼쪽 항목 너비와 오른쪽 목록의 `left`까지 정해 세 곳을 함께 움직입니다.
+
+주메뉴 한 줄은 **Flexbox**로 항목을 나란히 놓습니다. 오른쪽 세 번째 단계의 링크들은 **Grid**로 열을 맞춥니다. `repeat(4, minmax(0, 1fr))`는 최소 폭 0, 나머지 공간을 같은 몫으로 나눠 갖는 열 네 개를 만듭니다.
+
+실측값을 검산하면 목록 1280px에서 왼쪽 260px와 오른쪽 영역의 양옆 안쪽 여백 `40 × 2 = 80px`를 뺍니다. 열 네 개 사이의 틈은 세 곳이므로 `24 × 3 = 72px`를 더 뺍니다. 남은 `868px ÷ 4 = 217px`가 한 열의 폭입니다.
+
+## 본문 위에만 어두운 막을 놓기
+
+```css filename="navigation.css"
+body:has(.gnb-menu > li > details[open]) main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: var(--color-dimmed);
+}
+```
+
+`:has()` 안의 조건은 주메뉴 바로 아래에 열린 `details`가 있는지 검사합니다. 해당하면 `main::before`라는 가상 요소가 생깁니다. `position: fixed`와 `inset: 0`으로 화면을 덮고 검정에 불투명도 70%를 씁니다. 뒤를 어둡게 한 상태를 **딤**(dimmed), 위에 겹친 층을 오버레이(overlay)라고 합니다.
+
+여기서는 막의 `z-index`가 90, 헤더가 100입니다. 겹치는 순서를 따지는 묶음인 **쌓임 맥락**(stacking context)이 다르면 자식의 숫자만 비교할 수 없습니다. 어떤 부모가 각 층을 묶는지도 살펴봐야 합니다. 열린 제목 아래의 `box-shadow: inset 0 -4px 0`은 그림자를 안쪽으로 그려 아래에 선을 만듭니다.
+
+## 63rem은 왜 630px에서 바뀌지 않을까요
+
+**뷰포트**(viewport)는 브라우저에서 페이지를 보여 주는 영역입니다. **미디어 쿼리**(media query)는 이 영역의 폭 같은 조건에 따라 스타일을 고릅니다. 배치가 바뀌는 경계를 **브레이크포인트**(breakpoint)라고 합니다.
+
+[미디어 쿼리의 상대 단위](https://www.w3.org/TR/mediaqueries-4/#units)는 문서에서 바꾼 루트 크기 대신 초기 글자 크기를 기준으로 계산합니다. 이번 브라우저의 초기값은 16px입니다.
+
+| 창 폭 | 계산과 실제 관찰 |
+| --- | --- |
+| 1350px | `76 × 16 = 1216px`보다 넓어 4열 |
+| 1100px | 1216px 이하에서 2열 |
+| 1009px | PC 주메뉴가 보이는 2열 |
+| 1008px | `63 × 16 = 1008px` 이하에서 PC 메뉴를 숨기고 전체메뉴 표시 |
+
+`px`는 CSS의 길이 단위입니다. `em`은 대개 그 요소의 글자 크기, 글자 크기 자체를 정할 때는 부모 글자 크기를 따릅니다. `%`의 기준은 속성마다 다릅니다. `1vw`와 `1vh`는 각각 뷰포트 너비와 높이의 1%입니다.
+
+<Callout type="info">
+  **이전에 비교한 방법** `box-shadow: 0 0 0 100vmax`에서 네 번째 값은 그림자의 확장 반경이고 `vmax`는 화면의 긴 쪽을 기준으로 합니다. `clip-path: inset(0 -100vmax)`로 위아래를 잘라 좌우 배경만 늘리는 실험도 했습니다. 지금은 바깥 패널이 전체 폭을 맡고 안쪽 목록이 정렬을 맡습니다.
+</Callout>
+
+다음 글 · [메뉴 밖을 누르거나 Escape를 누르면 어디로 갈까요](/clones/national-library-of-korea/01-5_navigation-events)

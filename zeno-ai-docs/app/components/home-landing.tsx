@@ -48,7 +48,6 @@ const techLogos = [
   { label: '웹 API', Icon: TbCode, color: '#16865c' },
   { label: '네트워크', Icon: TbCpu, color: '#4678cf' },
   { label: '인공지능', Icon: TbBrain, color: '#9463cb' },
-  { label: 'Portfolio', Icon: TbLayout, color: '#246beb' },
 ]
 const groups = homeData.groups as SeriesGroup[]
 
@@ -57,7 +56,9 @@ const groupIcons: Record<string, Logo['Icon']> = {
   software: TbLayout,
   infra: TbCpu,
   ai: TbBrain,
-  portfolio: TbBook,
+  me: TbWorldWww,
+  clones: TbBook,
+  toy: TbCpu,
 }
 
 // 과목 폴더명 → 카드 로고
@@ -66,7 +67,9 @@ const seriesLogos: Record<string, Logo> = {
   api: techLogos[1],
   network: techLogos[2],
   llm: techLogos[3],
-  'national-library-of-korea': techLogos[4],
+  portfolio: { Icon: TbWorldWww, color: '#246beb' },
+  'national-library-of-korea': { Icon: TbBook, color: '#00705f' },
+  'mini-browser': { Icon: TbCpu, color: '#915100' },
   web_apis: { Icon: TbWorldWww, color: '#d4a900' },
   coding_test: { Icon: TbCode, color: '#d4a900' },
   typescript_fundamentals: { Icon: SiTypescript, color: '#3178c6' },
@@ -97,7 +100,7 @@ const tickerLogos = Array.from(
   () => visibleLogos,
 ).flat()
 
-const portfolioHref = groups.find(group => group.title === 'Portfolio')?.series[0]?.href
+const portfolioHref = groups.flatMap(group => group.series).find(series => series.href.startsWith('/me/portfolio/'))?.href
 const firstDocHref = groups[0]?.series[0]?.href ?? '#series'
 const seriesTotal = groups.reduce((n, g) => n + g.series.length, 0)
 
@@ -255,7 +258,7 @@ export function HomeLanding() {
               <div>
                 <Typography as="span" variant="label2" weight="bold" color="semantic.primary.normal">INDEX</Typography>
                 <Typography as="h2" id="series-title" variant="title2" weight="bold">주제별 기록</Typography>
-                <Typography as="p" variant="body2" color="semantic.label.alternative">JavaScript 실험부터 국립중앙도서관 구현기까지, 주제별로 묶은 글입니다.</Typography>
+                <Typography as="p" variant="body2" color="semantic.label.alternative">포트폴리오, 국립중앙도서관, 미니 브라우저의 구현 과정을 프로젝트별로 모았습니다.</Typography>
               </div>
               <div className={styles.libraryTotal} aria-label={`전체 ${seriesTotal}개 시리즈`}>
                 <strong>{seriesTotal}</strong>
@@ -340,7 +343,7 @@ export function HomeLanding() {
               <p>프로젝트를 구현하며 배운 개념과 해결한 문제들을 주제별로 정리합니다.</p>
             </div>
             <div className={styles.closingLinks}>
-              <Link href={portfolioHref ?? firstDocHref}><span><small>PORTFOLIO</small>프로젝트 기록</span><IconArrowRight aria-hidden="true" /></Link>
+              <Link href={portfolioHref ?? firstDocHref}><span><small>PORTFOLIO</small>포트폴리오 제작기</span><IconArrowRight aria-hidden="true" /></Link>
               <Link href="#series" onClick={scrollToLibrary}><span><small>INDEX</small>위키 목차</span><IconArrowRight aria-hidden="true" /></Link>
             </div>
           </section>

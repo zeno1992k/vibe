@@ -1,0 +1,92 @@
+---
+title: '06. 링크를 누른 뒤 0.35초 동안 일어나는 일'
+sidebarTitle: '06. 입장 링크와 페이드 전환'
+description: '기본 링크 이동을 잠깐 미루고 뒤로 가기와 모션 감소 설정까지 처리하는 과정을 읽습니다.'
+---
+
+**Portfolio · 우주 대문 만들기 · 06**
+
+‘포트폴리오 불러오기’를 누르면 대문이 서서히 사라지고 본문으로 넘어갑니다. 자바스크립트가 늦게 도착하면 어떻게 될까요? 이동 목적지는 HTML에서 먼저 읽을 수 있습니다.
+
+```html
+<a id="enter-portfolio" class="btn btn-outline btn-lg" href="/portfolio">
+  포트폴리오 불러오기 <span aria-hidden="true">→</span>
+</a>
+<script type="module" src="/js/entrance.js"></script>
+```
+
+`a`는 다른 주소로 이동하는 링크입니다. `href`에 목적지가 있어 동작 코드가 없어도 이동합니다. 화살표는 보이는 문구를 꾸미므로 `aria-hidden`으로 보조 기술이 읽을 이름에서 뺐습니다. `type="module"`은 독립된 이름 공간을 쓰는 자바스크립트 모듈로 파일을 읽으라는 뜻입니다.
+
+## 어떤 클릭을 그대로 보낼까요
+
+```js filename="entrance.js"
+const entryLink = document.querySelector("#enter-portfolio");
+let transition;
+
+entryLink.addEventListener("click", async (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  event.preventDefault();
+  if (transition) return;
+  // 이어서 아래의 전환과 이동을 처리합니다.
+});
+```
+
+`querySelector`의 `#`은 id로 요소를 찾으라는 표시입니다. `addEventListener`는 나중에 클릭이 생기면 부를 함수를 등록합니다. `event`는 클릭할 때 함께 누른 키 같은 정보를 받는 이름입니다.
+
+`||`는 어느 조건 하나만 참이어도 통과합니다. Ctrl이나 Command를 누른 경우와 동작 줄이기를 선택한 경우 먼저 돌아가 브라우저의 기본 이동을 살립니다. 일반 클릭은 `preventDefault()`로 즉시 이동을 막습니다. 진행 중인 전환이 있다면 두 번째 애니메이션도 만들지 않습니다.
+
+## 투명해지는 시간과 이동하는 시점
+
+아래는 앞서 본 클릭 함수의 주석 자리에 이어지는 코드입니다. `await`가 있으므로 `async`가 붙은 함수 안에서 읽습니다.
+
+```js filename="entrance.js"
+transition = document.body.animate(
+  [{ opacity: 1 }, { opacity: 0 }],
+  { duration: 350, fill: "forwards" }
+);
+
+await transition.finished;
+window.location.assign(entryLink.href);
+```
+
+<StepTrace title="평범한 클릭 한 번 따라가기" steps={[
+  [
+    "클릭 직후",
+    "opacity 1",
+    "1은 완전히 보이는 상태입니다. 현재 페이지는 여전히 대문입니다."
+  ],
+  [
+    "중간",
+    "175ms",
+    "기본 선형 변화라면 350ms의 절반이 지나 불투명도도 약 0.5입니다."
+  ],
+  [
+    "완료",
+    "350ms = 0.35초",
+    "1000ms가 1초입니다. forwards는 마지막 상태를 유지합니다."
+  ],
+  [
+    "새 요청",
+    "GET /portfolio",
+    "완료를 기다린 다음 assign이 주소를 바꾸고 서버가 portfolio.html을 보냅니다."
+  ]
+]} />
+
+`await`는 `transition.finished`가 완료될 때까지 이 함수의 다음 줄을 미룹니다. 서버에 목적지가 등록돼 있어야 마지막 요청도 성공합니다.
+
+## 뒤로 가면 다시 보여야 합니다
+
+```js filename="entrance.js"
+window.addEventListener("pageshow", () => {
+  transition?.cancel();
+  transition = undefined;
+});
+```
+
+브라우저가 이전 페이지를 통째로 보관했다가 복원하면 투명했던 상태도 돌아올 수 있습니다. `pageshow`가 발생할 때 `?.`로 전환 객체가 있는 경우에만 효과를 취소하고 다음 클릭을 위해 변수를 비웁니다.
+
+<Callout type="info">
+  **직접 비교하기** 일반 클릭 후 뒤로 가기, Ctrl 또는 Command를 누른 클릭, 운영체제의 동작 줄이기를 켠 클릭을 차례로 해 보세요. 한결같이 지켜야 하는 것은 목적지에 도달하고 돌아온 화면에서 다시 이동할 수 있다는 점입니다.
+</Callout>

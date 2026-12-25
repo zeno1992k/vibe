@@ -1,0 +1,79 @@
+---
+title: '02. 슬래시 하나로 파일과 형식을 함께 찾는 Map'
+sidebarTitle: '02. Map과 라우팅'
+description: '대문 경로를 조회하고 두 값으로 풀어 쓰며 CodeIgniter의 라우트와 비교합니다.'
+---
+
+**Portfolio · 우주 대문 만들기 · 02**
+
+대문 HTML은 `public/index.html`에 있습니다. 그런데 브라우저에서 `/public/index.html`을 요청하면 이 서버는 404를 돌려줍니다. 파일이 있어도 주소 표에 그 이름이 없기 때문입니다.
+
+## 주소 표 한 행부터 읽기
+
+요청을 어느 처리 과정으로 보낼지 결정하는 일을 **라우팅**(routing)이라고 합니다. 한 경로와 처리 방법의 연결이 **라우트**(route)입니다. 자바스크립트의 `Map`은 열쇠에 해당하는 **키**(key) 하나로 짝이 되는 **값**(value) 하나를 찾는 자료 구조입니다.
+
+```js
+const routes = new Map([
+  ["/", ["./public/index.html", "text/html; charset=utf-8"]],
+])
+const route = routes.get("/")
+console.log(route[0])
+```
+
+`const` 다음에 붙인 `routes`는 우리가 정한 이름입니다. `new Map(...)`은 새 표를 만듭니다. 대괄호는 여러 값을 순서대로 담는 **배열**(array)입니다. 바깥 배열에 여러 행을 넣을 수 있습니다. 한 행의 첫 칸이 키, 둘째 칸이 값입니다. 여기서는 그 값 자체가 두 칸짜리 배열입니다.
+
+<StepTrace title="괄호를 한 겹씩 열어 보기" steps={[
+  [
+    "전체 표",
+    "routes",
+    "실제 서버에는 대문, 본문, CSS와 두 스크립트까지 다섯 행이 있습니다."
+  ],
+  [
+    "키 조회",
+    "routes.get(\"/\")",
+    "점 뒤의 get은 이 표에 값을 요청하는 기능입니다. 괄호 안에 찾을 키를 넣습니다."
+  ],
+  [
+    "첫 칸",
+    "route[0]",
+    "순서를 0부터 세므로 ./public/index.html이 출력됩니다."
+  ],
+  [
+    "둘째 칸",
+    "route[1]",
+    "text/html과 문자 해석 방식인 utf-8이 함께 들어 있습니다."
+  ]
+]} />
+
+## 숫자 대신 이름으로 꺼내기
+
+```js filename="server.mjs"
+const route = routes.get(request.url);
+if(!route){
+  response.statusCode = 404;
+  response.end("Not found");
+  return;
+}
+
+const [file, contentType] = route;
+```
+
+`request.url`에는 지금 들어온 요청의 경로와 쿼리 문자열이 담깁니다. `get`이 키를 찾지 못하면 `undefined`라는 값이 나옵니다. `!route`는 여기서 “찾은 행이 없는가”를 검사합니다. `return`으로 현재 요청 처리를 끝내므로 아래에서 없는 배열을 펼치다 실패하지 않습니다.
+
+마지막 줄은 **배열 구조 분해**(array destructuring)입니다. `file`에 첫 칸, `contentType`에 둘째 칸을 차례로 넣습니다. `routes` 전체를 분해하면 첫 두 **행**을 꺼내므로 결과가 달라집니다.
+
+## 다른 프로젝트에서 같은 결정 찾기
+
+[CodeIgniter 4의 라우팅](https://codeigniter4.github.io/userguide/incoming/routing.html)에서는 `app/Config/Routes.php`에 다음처럼 적을 수 있습니다. 비교용 PHP 예입니다.
+
+```php
+$routes->get('portfolio', 'Portfolio::index');
+```
+
+여기서 `get`은 HTTP의 GET 요청 규칙을 등록합니다. `Portfolio::index`는 요청을 맡는 **컨트롤러**(controller)와 호출할 메서드 이름입니다. MVC는 자료를 다루는 Model, 표시를 맡는 View, 요청을 조정하는 Controller로 책임을 나눕니다. 지금 서버는 파일만 골라 보내므로 이 세 역할을 별도 클래스로 만들지 않았습니다.
+
+<Callout type="info">
+  **주소와 약속** 프로그램끼리 어떤 요청에 어떤 형태의 결과를 받을지 정한 접점을 API(Application Programming Interface)라고 합니다. 나중에 프로젝트 목록을 데이터로 전달할 때는 경로에 더해 요청 방식과 응답 형식도 정해야 합니다.
+</Callout>
+
+다음 글 · [파일을 읽는 동안 브라우저는 무엇을 기다릴까요](/me/portfolio/03_response)

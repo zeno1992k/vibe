@@ -7,5 +7,12 @@
     "env": {
       "NODE_OPTIONS": "--max-old-space-size=6144"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/portfolio/national-library-of-korea/01_krds-header",
+      "destination": "/clones/national-library-of-korea/01-1_krds-header",
+      "permanent": true
+    }
+  ]
 }

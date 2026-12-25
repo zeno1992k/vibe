@@ -3,16 +3,16 @@
   --topic: var(--zeno-brand-strong);
   --topic-wash: color-mix(in srgb, var(--topic) 7%, var(--background));
 }
-[data-topic="programming"] { --topic: #915100; }
-[data-topic="software"] { --topic: #235bbe; }
+[data-topic="toy"], [data-topic="programming"] { --topic: #915100; }
+[data-topic="me"], [data-topic="software"] { --topic: #235bbe; }
 [data-topic="infra"] { --topic: #086581; }
 [data-topic="ai"] { --topic: #7741ae; }
-[data-topic="portfolio"] { --topic: #00705f; }
-.dark [data-topic="programming"] { --topic: #ffc676; }
-.dark [data-topic="software"] { --topic: #96bcff; }
+[data-topic="clones"] { --topic: #00705f; }
+.dark [data-topic="toy"], .dark [data-topic="programming"] { --topic: #ffc676; }
+.dark [data-topic="me"], .dark [data-topic="software"] { --topic: #96bcff; }
 .dark [data-topic="infra"] { --topic: #79d9ef; }
 .dark [data-topic="ai"] { --topic: #d2afff; }
-.dark [data-topic="portfolio"] { --topic: #6be1c8; }
+.dark [data-topic="clones"] { --topic: #6be1c8; }
 
 .wiki-prose {
   --ink: #162237;
@@ -147,7 +147,7 @@
   .wiki-prose pre { font-size: .85rem; }
 }
 
-.wiki-prose[data-topic="programming"] > :is(p, ul, ol) strong {
+.wiki-prose[data-topic] > :is(p, ul, ol) strong {
   color: var(--topic);
 }
 .step-trace {
@@ -212,3 +212,45 @@
 }
 .console-guide ol { padding-left: 1.5rem; list-style: decimal; }
 .console-guide li { margin-top: .7em; }
+
+/* 문서 속 예제 */
+.menu-example, .sky-example, .bit-example {
+  margin-block: 1.5rem;
+}
+.menu-example details { border-bottom: 1px solid var(--docs-border); }
+.menu-example summary {
+  display: list-item;
+  list-style: disclosure-closed inside;
+  cursor: pointer;
+  padding: .7rem 1rem;
+  font-weight: 650;
+  color: var(--topic);
+  background: var(--topic-wash);
+}
+.menu-example details[open] > summary { list-style-type: disclosure-open; }
+.menu-example summary:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+.menu-example p { padding: .75rem 1rem; }
+.sky-example {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  --sky: radial-gradient(ellipse at 50% 70%, #182737, #080d16 70%);
+}
+.sky-example > div { aspect-ratio: 1.8; background: var(--sky); }
+.sky-example > .sky-stars {
+  background:
+    radial-gradient(circle at 18% 24%, #fff 2px, transparent 3px),
+    radial-gradient(circle at 78% 34%, #c7d6eb 2px, transparent 3px),
+    radial-gradient(circle at 62% 76%, #fff 2px, transparent 3px),
+    var(--sky);
+}
+.sky-example figcaption { grid-column: 1 / -1; font-size: .94rem; }
+.bit-example {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  font-size: clamp(.8rem, 3.5vw, 1rem);
+}
+.bit-example > * { padding-block: .5rem; border: 1px solid var(--docs-border); }
+.bit-example > strong { color: var(--topic); background: var(--topic-wash); }

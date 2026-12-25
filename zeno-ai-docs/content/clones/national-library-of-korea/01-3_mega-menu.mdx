@@ -1,0 +1,130 @@
+---
+title: '01-3. 자료검색을 열면 컬렉션이 닫히는 이유'
+sidebarTitle: '01-3. details와 메가 메뉴'
+description: 'HTML 두 요소로 펼치고 접는 동작을 만들고 메뉴 데이터가 실제 목록으로 변하는 순서를 추적합니다.'
+---
+
+**국립중앙도서관 · KRDS 헤더 · 01-3**
+
+‘자료검색’을 펼친 채 ‘컬렉션’을 누릅니다. 자료검색이 저절로 닫힙니다. 그런데 `navigation.js`에는 다른 주메뉴를 하나씩 닫는 반복문이 없습니다. 어떤 코드가 이 동작을 맡고 있을까요?
+
+## 두 제목을 번갈아 열어 보기
+
+아래에서 ‘자료검색’을 열고 이어서 ‘컬렉션’을 열어 보세요. 키보드로는 `Tab`으로 제목에 가서 `Enter`나 `Space`를 누릅니다.
+
+<div className="menu-example" role="group" aria-label="한 번에 하나만 열리는 주메뉴 실습">
+  <details name="main-menu">
+    <summary>자료검색</summary>
+    <p>소장자료와 Web DB를 찾는 곳입니다.</p>
+  </details>
+  <details name="main-menu">
+    <summary>컬렉션</summary>
+    <p>주제별로 모은 자료를 살펴보는 곳입니다.</p>
+  </details>
+</div>
+
+실제 메뉴에서 스타일과 하위 목록을 덜어 낸 연습입니다. 아래 코드를 복사해 빈 HTML 문서의 `body` 안에 붙여 넣어도 같은 동작을 볼 수 있습니다.
+
+```html
+<details name="main-menu">
+  <summary>자료검색</summary>
+  <p>소장자료와 Web DB를 찾는 곳입니다.</p>
+</details>
+<details name="main-menu">
+  <summary>컬렉션</summary>
+  <p>주제별로 모은 자료를 살펴보는 곳입니다.</p>
+</details>
+```
+
+`details`는 세부 내용을 담습니다. 첫 `summary`는 닫혀 있을 때도 보이며 눌러서 내용을 펼치거나 접을 수 있습니다. 이렇게 보이거나 감춰지는 내용을 조작하는 방식을 **디스클로저**(disclosure, 펼쳐 보기)라고 합니다.
+
+지원하는 브라우저에서 같은 `name`을 가진 `details`끼리는 한 번에 하나만 열립니다. 두 번째 요소의 `name`을 지우고 다시 누르면 둘을 함께 열 수 있습니다. [MDN의 details 설명](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details)에서 그룹 조건을 확인할 수 있습니다.
+
+## open은 글자일까요, 참과 거짓일까요
+
+**DOM**(Document Object Model)은 브라우저가 HTML을 읽어 만든 객체들의 구조입니다. HTML에 적는 속성(attribute)과 JavaScript가 이 객체에서 읽는 값인 프로퍼티(property)는 연결돼 있지만 표현이 다를 수 있습니다.
+
+| 보고 있는 곳 | 열렸을 때 | 닫혔을 때 |
+| --- | --- | --- |
+| HTML | `<details open>` | `<details>` |
+| CSS | `details[open]`과 일치 | 일치하지 않음 |
+| JavaScript | `menu.open`이 `true` | `menu.open`이 `false` |
+
+```js
+const menu = document.querySelector('details[name="main-menu"]')
+menu.open = true
+console.log(menu.hasAttribute("open"))
+menu.open = false
+console.log(menu.hasAttribute("open"))
+```
+
+위 실험 문서의 콘솔에서 순서대로 실행하면 `true`와 `false`가 나옵니다. `hasAttribute`는 그 속성이 존재하는지 묻습니다. HTML에 `open="false"`라고 쓰면 값이 무엇이든 속성이 남아 있어 열린 것으로 해석합니다.
+
+## 도서관의 세 단계는 어디서 만들어질까요
+
+메뉴가 아래로 내려오면 드롭다운(dropdown), 여러 갈래를 넓은 패널에 펼쳐 보여 주면 **메가 메뉴**(mega menu)라고 부릅니다. 아코디언(accordion)은 제목마다 내용을 펼치고 접는 구성을 말합니다. 메뉴 안으로 몇 번 들어가는지를 깊이(depth)로 셉니다.
+
+```text
+자료검색                 1단계 · 펼치기
+├─ 소장자료              2단계 · 링크
+└─ Web DB                2단계 · 펼치기
+   ├─ 통합검색           3단계 · 링크
+   ├─ 국외DB             3단계 · 링크
+   └─ 국내DB             3단계 · 링크
+```
+
+`data/menu.js`에서 `menuData`는 여러 주메뉴를 순서대로 담은 배열입니다. 한 메뉴의 `title`은 표시할 글자이고 `children`은 그 아래 항목들의 배열입니다. `소장자료`는 목적지를 담은 `href`가 있고 `Web DB`는 `children`이 있습니다. 이 차이로 링크를 만들지, 접을 수 있는 목록을 만들지 고릅니다.
+
+```html filename="navigation.html"
+<template id="main-menu-template">
+  <li>
+    <details name="main-menu">
+      <summary class="gnb-main-trigger"></summary>
+      <div class="submenu-panel">
+        <ul class="header-submenu"></ul>
+      </div>
+    </details>
+  </li>
+</template>
+```
+
+`template`은 여러 번 사용할 HTML 틀입니다. 내용은 그 자리에 바로 표시되지 않습니다. `components/navigation/navigation.js`의 `renderMenu()`가 이 틀로 실제 화면을 만듭니다.
+
+<StepTrace title="자료검색 한 항목의 생성 과정" steps={[
+  [
+    "비우기",
+    "gnb.replaceChildren()",
+    "전에 만든 항목이 있어도 빈 목록부터 시작해 같은 메뉴가 두 번 붙는 것을 막습니다."
+  ],
+  [
+    "복사",
+    "template.content.cloneNode(true)",
+    "content에 보관된 문서 조각을 자손까지 복사합니다. false면 안쪽의 summary를 얻을 수 없습니다."
+  ],
+  [
+    "채우기",
+    "summary.textContent = menu.title",
+    "복사본의 제목에 자료검색을 넣습니다. textContent는 문자열을 글자로 취급합니다."
+  ],
+  [
+    "붙이기",
+    "gnb.append(clone)",
+    "하위 목록까지 채운 조각의 자식들이 실제 ul 안으로 옮겨집니다."
+  ]
+]} />
+
+**문서 조각**(DocumentFragment)은 여러 요소를 잠시 함께 담아 두는 그릇입니다. 원본 `template`을 남겨 두고 매번 복사하므로 여섯 주메뉴를 서로 다르게 채울 수 있습니다. 복사할 부분 안에 같은 `id`가 들어가면 문서에 중복되므로 실제 틀은 반복 부분에 클래스를 씁니다.
+
+## 주메뉴를 다시 열면 어디까지 남을까요
+
+```js
+details.name = `${menuId}-submenu`
+```
+
+이 줄의 `menuId`에 `"search"`를 넣으면 하위 메뉴 그룹 이름은 `search-submenu`입니다. 주메뉴의 `main-menu`와 다릅니다. 안쪽 ‘Web DB’를 열어도 바깥 ‘자료검색’이 닫히지 않는 이유입니다.
+
+<Callout type="important">
+  **직접 확인한 동작** ‘자료검색 → Web DB’를 연 뒤 Escape로 주메뉴를 닫았다가 다시 열었습니다. Chrome에서는 Web DB의 열린 상태가 남았습니다. 상위 내용을 감추는 것과 자식의 `open` 속성을 지우는 것은 따로 처리됩니다.
+</Callout>
+
+다음 글 · [메뉴 배경은 끝까지, 링크는 가운데 정렬하기](/clones/national-library-of-korea/01-4_navigation-layout)

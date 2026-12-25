@@ -1,0 +1,70 @@
+---
+title: '04. Hello, Mini Browser! 한 줄의 문법'
+sidebarTitle: '04. main과 표준 출력'
+description: '주석에서 return 0까지 실제 main.cpp를 읽고 화면에 보이는 값과 운영체제로 가는 값을 나눕니다.'
+---
+
+**Mini Browser · C++로 시작하는 브라우저 · 04**
+
+`Hello, Mini Browser!`는 보이는데 마지막 줄의 숫자 `0`은 보이지 않습니다. 둘의 목적지를 구분하면 첫 C++ 파일의 거의 모든 기호를 읽을 수 있습니다.
+
+```cpp filename="main.cpp"
+// C++에서 제공하는 표준 입출력 기능을 사용하기 위해 필요한 헤더 파일
+#include <iostream>
+
+int main()
+{
+    // javaScript에서 console.log()로 출력하듯이 C++에서는 std::cout
+    std::cout << "Hello, Mini Browser!" << std::endl;
+
+    return 0;
+}
+```
+
+## 실행 전에 읽는 부분
+
+`//` 오른쪽은 사람을 위한 주석입니다. `#include`는 번역을 준비할 때 다른 파일의 내용을 포함하라는 지시입니다. 꺾쇠 안의 `iostream`은 표준 입출력에 필요한 선언을 제공하는 **헤더**(header)입니다. input은 입력, output은 출력, stream은 데이터가 순서대로 흐르는 통로입니다.
+
+## main의 괄호가 비어 있는 이유
+
+**함수**(function)는 이름을 붙여 호출할 수 있는 작업 단위입니다. 함수가 밖에서 받아 쓰는 값을 적는 칸이 **매개변수**(parameter)입니다. 여기서 `main()`은 매개변수가 없습니다. 중괄호 `{ }` 사이가 실행할 본문입니다. 앞의 `int`는 이 함수가 마칠 때 정수(integer)를 돌려준다는 뜻입니다.
+
+<StepTrace title="출력 줄을 왼쪽부터 읽기" steps={[
+  [
+    "소속",
+    "std::",
+    "std는 표준 라이브러리의 이름을 묶은 네임스페이스입니다. 두 콜론은 그 범위 안에서 다음 이름을 찾습니다."
+  ],
+  [
+    "목적지",
+    "cout",
+    "문자를 표준 출력으로 보내는 객체입니다. 보통 실행한 콘솔로 연결됩니다."
+  ],
+  [
+    "내용",
+    "<< \"Hello, Mini Browser!\"",
+    "여기서 두 꺾쇠는 오른쪽의 문자열을 왼쪽 출력 통로에 넣는 연산자입니다. 따옴표는 출력에 포함되지 않습니다."
+  ],
+  [
+    "마무리",
+    "<< std::endl",
+    "줄을 바꾸고 쌓인 출력을 전달합니다. 마지막 세미콜론은 이 문장의 끝입니다."
+  ]
+]} />
+
+## 꺾쇠를 두 번 이어 쓸 수 있는 이유
+
+문자열을 보낸 식의 결과가 같은 출력 통로를 다시 가리킵니다. 그래서 한 줄을 다음 두 문장으로 나누어도 같은 순서로 보냅니다.
+
+```cpp
+std::cout << "Hello, Mini Browser!";
+std::cout << std::endl;
+```
+
+`return 0;`은 함수를 끝내고 호출한 쪽으로 정수 0을 돌려줍니다. 이 값을 **반환값**(return value)이라고 합니다. `main`이 정상 종료할 때 돌려준 0은 프로세스가 성공했다는 신호로 쓰입니다.
+
+<Callout type="important">
+  **두 결과의 차이** 화면에서 읽는 문자열은 `cout`에 보냈습니다. 종료 상태는 실행 직후 CMD에서 `echo %ERRORLEVEL%`로 따로 읽습니다.
+</Callout>
+
+다음 글 · [main.cpp가 main.obj를 거쳐 main.exe가 되기까지](/toy/mini-browser/05_build)

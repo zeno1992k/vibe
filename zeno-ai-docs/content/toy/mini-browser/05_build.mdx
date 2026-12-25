@@ -1,0 +1,72 @@
+---
+title: '05. main.cpp가 main.obj를 거쳐 main.exe가 되기까지'
+sidebarTitle: '05. 개발자 명령창과 빌드'
+description: '개발자 명령 프롬프트에서 C++20 프로그램을 만들고 전처리, 컴파일, 어셈블, 링크를 구분합니다.'
+---
+
+**Mini Browser · C++로 시작하는 브라우저 · 05**
+
+폴더에 `main.cpp` 한 개만 있었습니다. 명령 한 번으로 `main.obj`와 `main.exe`가 생겼습니다. 중간에 실행할 수 없는 파일을 남기는 이유는 무엇일까요?
+
+## 먼저 도구를 찾을 수 있는 창 열기
+
+마우스로 아이콘을 누르는 **GUI**(Graphical User Interface)와 달리 **CLI**(Command Line Interface)는 글자로 명령을 전달합니다. 여기서는 Windows 시작 메뉴의 **x64 Native Tools Command Prompt for VS**를 사용합니다. CMD에 컴파일러와 헤더, 라이브러리를 찾을 위치가 미리 설정되는 창입니다.
+
+```bat
+cd /d "D:\study\01-mini-browser"
+dir
+where cl
+```
+
+`D:\study\01-mini-browser`는 예시입니다. `main.cpp`가 있는 폴더로 바꿔 주세요. 드라이브부터 적은 주소가 **절대 경로**이고 현재 폴더 기준인 `.\main.cpp`는 **상대 경로**입니다. `cd /d`는 드라이브와 폴더를 함께 바꿉니다. `dir`로 파일명을 확인합니다.
+
+`where cl`이 컴파일러 위치를 보여 주면 준비됐습니다. 명령을 찾지 못한다면 개발자 명령창인지 먼저 확인합니다. `PATH`는 명령 이름을 입력했을 때 실행 파일을 찾을 폴더 목록을 담은 환경변수입니다.
+
+## 명령 한 줄을 풀어 읽기
+
+```bat
+cl /EHsc /std:c++20 /utf-8 main.cpp
+```
+
+| 조각 | 이번 명령에서 하는 일 |
+| --- | --- |
+| `cl` | MSVC 컴파일러를 실행하고 이어서 링커를 호출합니다. |
+| `/EHsc` | C++ 예외를 처리할 때 작업 범위를 벗어나는 객체가 정리되도록 표준적인 예외 처리 방식을 선택합니다. |
+| `/std:c++20` | C++20 언어 규칙을 선택합니다. |
+| `/utf-8` | 소스와 실행 문자 집합을 UTF-8로 지정합니다. |
+| `main.cpp` | 번역할 입력 파일입니다. |
+
+<StepTrace title="명령 하나 안의 네 가지 작업" steps={[
+  [
+    "전처리",
+    "Preprocessing",
+    "#include 등을 처리합니다. 컴파일러가 iostream에 담긴 선언도 읽을 수 있게 됩니다."
+  ],
+  [
+    "컴파일",
+    "Compilation",
+    "문법과 타입을 검사하고 해당 CPU에서 수행할 명령으로 바꿉니다."
+  ],
+  [
+    "목적 코드",
+    "main.obj",
+    "기계어와 다른 곳에서 찾아 연결해야 할 이름 등의 정보를 목적 파일에 담습니다."
+  ],
+  [
+    "링크",
+    "main.exe",
+    "링커가 목적 파일과 라이브러리를 맞춰 외부 이름을 해결하고 실행 파일을 구성합니다."
+  ]
+]} />
+
+**어셈블리**(assembly)는 CPU 명령을 사람이 읽을 수 있는 이름으로 적는 표현입니다. **어셈블러**(assembler)는 그 명령을 기계어로 옮깁니다. 위 흐름은 개념을 나눈 것이며 `cl`은 별도 `.asm` 파일을 디스크에 남기지 않고 목적 코드를 만들 수 있습니다.
+
+## 중간 결과를 어디에 쓰나요
+
+나중에 `parser.cpp`가 추가되면 `parser.obj`와 `main.obj`를 한 실행 파일로 연결할 수 있습니다. 바뀌지 않은 부분의 번역 결과는 빌드 도구가 재사용할 수 있습니다. 이렇게 최종 결과물을 만드는 여러 작업을 통틀어 **빌드**(build)라고 합니다.
+
+<Callout type="important">
+  **검증 결과** 원본을 복사한 임시 폴더에서 위 `cl` 명령을 실행해 두 파일을 만들었습니다. 명령 끝에 `/c`를 넣으면 컴파일까지만 하고 링크를 생략합니다. 비교할 때는 예전 exe가 남지 않은 새 폴더를 쓰세요. [Microsoft 명령줄 빌드 안내](https://learn.microsoft.com/en-us/cpp/build/walkthrough-compiling-a-native-cpp-program-on-the-command-line?view=msvc-170)에서도 각 단계를 확인할 수 있습니다.
+</Callout>
+
+다음 글 · [main.exe를 실행하면 main보다 먼저 일어나는 일](/toy/mini-browser/06_process)
