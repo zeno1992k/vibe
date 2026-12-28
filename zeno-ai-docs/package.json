@@ -8,7 +8,7 @@
     "prebuild": "node scripts/gen-home-data.js",
     "build": "next build --turbopack",
     "start": "next start",
-    "postbuild": "node scripts/index-docs.mjs",
+    "postbuild": "node scripts/index-docs.mjs && node scripts/redirect-docs.mjs",
     "lint": "eslint"
   },
   "dependencies": {

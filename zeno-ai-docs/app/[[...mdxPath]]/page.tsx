@@ -39,7 +39,13 @@ export default async function Page(props: PageProps<'/[[...mdxPath]]'>) {
   )
 
   return (
-    <Wrapper toc={toc} metadata={metadata} sourceCode={sourceCode}>
+    <Wrapper
+      toc={['me', 'clones', 'toy'].includes(params.mdxPath?.[0] ?? '')
+        ? toc.filter(entry => entry.depth === 2)
+        : toc}
+      metadata={metadata}
+      sourceCode={sourceCode}
+    >
       {params.mdxPath?.length && typeof metadata.title === 'string' ? (
         <div className="wiki-prose" data-topic={params.mdxPath[0]}>
           <h1 className="docs-page-title">{metadata.title}</h1>

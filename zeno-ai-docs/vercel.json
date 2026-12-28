@@ -11,7 +11,7 @@
   "redirects": [
     {
       "source": "/portfolio/national-library-of-korea/01_krds-header",
-      "destination": "/clones/national-library-of-korea/01-1_krds-header",
+      "destination": "/clones/national-library-of-korea/01_header",
       "permanent": true
     }
   ]
