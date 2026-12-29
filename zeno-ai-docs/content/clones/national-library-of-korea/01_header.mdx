@@ -4,6 +4,8 @@ sidebarTitle: '1편 - 개발 환경과 KRDS 헤더'
 description: '국립중앙도서관을 참고한 학습용 화면입니다. 로컬 서버에서 헤더 조각을 합치고, 키보드로 여닫는 PC 주메뉴와 모바일 전체메뉴를 만듭니다.'
 ---
 
+import Image from "next/image"
+
 **국립중앙도서관 · 1편**
 
 국립중앙도서관을 참고한 학습용 화면입니다. 로컬 서버에서 헤더 조각을 합치고, 키보드로 여닫는 PC 주메뉴와 모바일 전체메뉴를 만듭니다.
@@ -261,6 +263,11 @@ server {
 
 ## 4. KRDS 로고와 기능 링크 배치하기
 
+<figure style={{margin: "1.25rem auto", maxWidth: 1366}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/header.jpg"} width={1366} height={234} alt="상단 안내문과 기능 링크, 로고와 통합검색, 여섯 개 주 메뉴가 있는 PC 헤더" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>1366px · 로고 오른쪽의 기능 링크와 그 아래의 주 메뉴를 구분해서 보세요.</figcaption>
+</figure>
+
 도서관 로고를 누르면 첫 화면으로 이동합니다. 바로 옆 바구니에도 그림이 있습니다. 그런데 로고에는 `alt="도서관 포트폴리오 홈"`을 쓰고 바구니 그림에는 `alt=""`만 썼습니다. 왜 두 그림에 서로 다른 규칙을 적용했을까요?
 
 두 링크의 이름을 따라가며 헤더를 읽어 봅니다.
@@ -356,6 +363,11 @@ CSS(Cascading Style Sheets)는 어떤 요소에 어떤 모양을 적용할지 �
 </Callout>
 
 ## 5. 본문 바로가기와 초점선 만들기
+
+<figure style={{margin: "1.25rem auto", maxWidth: 440}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/skip.jpg"} width={440} height={64} alt="왼쪽 위에 점선 초점 테두리와 함께 나타난 본문 바로가기 링크" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>새로 연 페이지에서 Tab을 한 번 누른 직후입니다. Enter를 누르면 헤더의 링크들을 건너뜁니다.</figcaption>
+</figure>
 
 화면 맨 위의 ‘본문 바로가기’는 평소에 거의 보이지 않습니다. 페이지를 새로 열고 마우스를 건드리지 않은 채 `Tab`을 한 번 누르면 이 링크가 나타납니다. `Enter`를 누른 뒤 입력을 받는 곳은 어디일까요?
 
@@ -470,6 +482,11 @@ CSS(Cascading Style Sheets)는 어떤 요소에 어떤 모양을 적용할지 �
 </Callout>
 
 ## 6. 자료검색을 펼치는 메가 메뉴 만들기
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1366}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/menu.jpg"} width={1366} height={675} alt="자료검색 버튼 아래에 소장자료와 Web DB 등이 펼쳐진 메뉴" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>자료검색을 열었습니다. 왼쪽의 Web DB를 선택하면 오른쪽에 하위 링크가 나타납니다.</figcaption>
+</figure>
 
 ‘자료검색’을 펼친 채 ‘컬렉션’을 누릅니다. 자료검색이 저절로 닫힙니다. 그런데 `navigation.js`에는 다른 주메뉴를 하나씩 닫는 반복문이 없습니다. 어떤 코드가 이 동작을 맡고 있을까요?
 
@@ -715,6 +732,11 @@ body:has(.gnb-menu > li > details[open]) main::before {
 
 ## 8. 메뉴 밖 클릭과 Escape 처리하기
 
+<figure style={{margin: "1.25rem auto", maxWidth: 500}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/esc.jpg"} width={500} height={88} alt="닫힌 자료검색 버튼으로 돌아온 점선 초점 표시" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>Escape 직후 · 패널이 닫힌 뒤에도 다음 키 입력을 받을 위치를 확인할 수 있습니다.</figcaption>
+</figure>
+
 ‘Web DB’ 안의 ‘통합검색’에 초점을 두고 `Escape`를 누르면 ‘자료검색’으로 돌아옵니다. 그런데 메뉴 밖 로고로 이동할 때도 초점을 강제로 돌려보내면 로고를 쓸 수 없게 됩니다. 두 상황을 코드에서 어떻게 구분할까요?
 
 ### 먼저 여섯 개 중 열린 하나 찾기
@@ -829,6 +851,11 @@ disconnectedCallback() {
 </Callout>
 
 ## 9. 모바일 전체메뉴를 대화상자로 열기
+
+<figure style={{margin: "1.25rem auto", maxWidth: 390}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/small.jpg"} width={390} height={130} alt="모바일 헤더의 국립중앙도서관 로고와 통합검색, 전체메뉴 버튼" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>390px · PC의 여섯 메뉴를 열려면 오른쪽 전체메뉴를 누릅니다.</figcaption>
+</figure>
 
 좁은 화면에서 전체메뉴를 엽니다. 아래에는 원래 페이지가 남아 있지만 Tab으로 그쪽 링크를 선택할 수 없습니다. 화면 전체를 흰색으로 덮었기 때문일까요? 실제로 그 역할을 맡은 한 줄은 `this.dialog.showModal()`입니다.
 
@@ -965,6 +992,11 @@ closeHiddenMenu = () => {
 
 ## 10. 로고와 닫기 버튼의 이름 확인하기
 
+<figure style={{margin: "1.25rem auto", maxWidth: 390}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/dialog.jpg"} width={390} height={566} alt="전체메뉴 대화상자 상단의 제목과 오른쪽 닫기 아이콘, 자료검색 목록" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>오른쪽 위의 ×가 닫기 버튼입니다. 아이콘 옆에 글자가 없으므로 코드에서 버튼 이름도 확인합니다.</figcaption>
+</figure>
+
 화면에 X 그림이 보이면 우리는 닫기 버튼이라고 짐작합니다. 화면을 읽어 주는 프로그램에는 무엇을 전달해야 이 버튼의 목적을 알 수 있을까요?
 
 ### 브라우저가 정리하는 세 가지 정보
@@ -1023,6 +1055,11 @@ closeHiddenMenu = () => {
 </Callout>
 
 ## 11. 선택 상태를 화면과 함께 바꾸기
+
+<figure style={{margin: "1.25rem auto", maxWidth: 390}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/selected.jpg"} width={390} height={566} alt="왼쪽 컬렉션 버튼에 초점이 있고 오른쪽 제목이 컬렉션으로 바뀐 화면" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>컬렉션을 선택하자 오른쪽 목록이 신착도서로 바뀌었습니다. 점선은 초점의 위치입니다. 선택 상태는 aria-pressed로 따로 전달합니다.</figcaption>
+</figure>
 
 모바일 전체메뉴에서 ‘컬렉션’을 누르면 왼쪽 배경색과 오른쪽 제목이 함께 바뀝니다. 색을 볼 수 없는 경우에도 선택한 항목을 알 수 있게 하는 값은 무엇일까요?
 

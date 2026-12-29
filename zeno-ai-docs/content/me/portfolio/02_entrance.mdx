@@ -4,6 +4,8 @@ sidebarTitle: '2편 - 우주 대문과 화면 전환'
 description: '대문에서 본문으로 가는 링크를 먼저 연결하고, 배경과 구체를 따로 그려 한 화면에 겹칩니다.'
 ---
 
+import Image from "next/image"
+
 **Portfolio · 2편**
 
 대문에서 본문으로 가는 링크를 먼저 연결하고, 배경과 구체를 따로 그려 한 화면에 겹칩니다.
@@ -19,18 +21,20 @@ description: '대문에서 본문으로 가는 링크를 먼저 연결하고, �
 
 ## 1. 입장 링크에 페이드 전환 붙이기
 
-‘포트폴리오 불러오기’를 누르면 대문이 서서히 사라지고 본문으로 넘어갑니다. 자바스크립트가 늦게 도착하면 어떻게 될까요? 이동 목적지는 HTML에서 먼저 읽을 수 있습니다.
+‘(준비중입니다)’를 누르면 대문이 서서히 사라지고 본문으로 넘어갑니다. 자바스크립트가 늦게 도착하면 어떻게 될까요? 이동 목적지는 HTML에서 먼저 읽을 수 있습니다.
 
 ```html
-<a id="enter-portfolio" class="btn btn-outline btn-lg" href="/portfolio">
-  포트폴리오 불러오기 <span aria-hidden="true">→</span>
+<a id="enter-portfolio" class="btn btn-outline btn-lg" href="./portfolio.html">
+  (준비중입니다) <span aria-hidden="true">→</span>
 </a>
-<script type="module" src="/js/entrance.js"></script>
+<script type="module" src="./js/entrance.js"></script>
 ```
 
 `a`는 다른 주소로 이동하는 링크입니다. `href`에 목적지가 있어 동작 코드가 없어도 이동합니다. 화살표는 보이는 문구를 꾸미므로 `aria-hidden`으로 보조 기술이 읽을 이름에서 뺐습니다. `type="module"`은 독립된 이름 공간을 쓰는 자바스크립트 모듈로 파일을 읽으라는 뜻입니다.
 
 ### 어떤 클릭을 그대로 보낼까요
+
+링크의 문구는 현재 준비 중이라고 표시되지만 클릭하면 본문으로 이동합니다. 상대 경로 `./portfolio.html`은 지금 보고 있는 문서와 같은 폴더에서 파일을 찾으라는 뜻입니다.
 
 ```js filename="entrance.js"
 const entryLink = document.querySelector("#enter-portfolio");
@@ -82,12 +86,17 @@ window.location.assign(entryLink.href);
   ],
   [
     "새 요청",
-    "GET /portfolio",
+    "GET /portfolio.html",
     "완료를 기다린 다음 assign이 주소를 바꾸고 서버가 portfolio.html을 보냅니다."
   ]
 ]} />
 
 `await`는 `transition.finished`가 완료될 때까지 이 함수의 다음 줄을 미룹니다. 서버에 목적지가 등록돼 있어야 마지막 요청도 성공합니다.
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1024}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/fade.jpg"} width={1024} height={600} alt="구체와 배경, 입장 링크가 함께 흐려진 대문" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>350ms 전환을 175ms에서 멈춘 장면입니다. body 전체에 opacity를 적용해 링크도 함께 흐려집니다.</figcaption>
+</figure>
 
 ### 뒤로 가면 다시 보여야 합니다
 
@@ -105,6 +114,11 @@ window.addEventListener("pageshow", () => {
 </Callout>
 
 ## 2. CSS로 별과 밤하늘 그리기
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1024}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/sky.jpg"} width={1024} height={455} alt="가운데가 살짝 밝고 좌우에 작은 흰 별이 남은 밤하늘" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>브라우저에서 globe.js 요청만 차단한 뒤 배경 부분을 캡처했습니다. 별은 구체를 그리는 코드 없이도 남습니다.</figcaption>
+</figure>
 
 지구본을 잠깐 숨겨도 화면 모서리의 별은 남습니다. 별은 배경을 칠하는 CSS가, 가운데 구체는 자바스크립트가 그립니다. 배경에서 별 하나를 먼저 떼어 봅니다.
 
@@ -210,6 +224,11 @@ pen.fill()
 왼쪽 위가 `(0, 0)`입니다. 가로와 세로 각각 60 지점에서 반지름 40인 원을 그립니다. 각도를 라디안으로 재면 반 바퀴가 π이고 한 바퀴는 `2 × π`입니다. `arc`로 그 선을 정하고 `fill`로 안을 채웁니다. 새로고침하면 연습용 그림이 사라집니다.
 
 ### 대문에서 쓰는 3차원 좌표
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1024}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/gate.jpg"} width={1024} height={600} alt="배경 위에 밝은 점들이 둥글게 모인 구체가 추가된 화면" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>같은 화면에서 globe.js를 다시 불러오면 중앙에 점으로 둘러싸인 구체가 보입니다.</figcaption>
+</figure>
 
 **WebGL**은 브라우저가 그래픽 처리 장치에 그림 계산을 요청하는 인터페이스입니다. Three.js는 물체와 카메라처럼 다루기 쉬운 단위로 이 작업을 도와주는 라이브러리입니다. 대문의 `#globe`는 이 용도로 사용하므로 위 연습과 캔버스를 분리했습니다.
 

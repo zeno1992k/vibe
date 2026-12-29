@@ -4,6 +4,8 @@ sidebarTitle: '1편 - 서버와 첫 화면'
 description: '주소창에 슬래시 하나를 입력한 순간부터 HTML과 CSS가 도착할 때까지, 직접 만든 서버의 요청 한 건을 따라갑니다.'
 ---
 
+import Image from "next/image"
+
 **Portfolio · 1편**
 
 주소창에 슬래시 하나를 입력한 순간부터 HTML과 CSS가 도착할 때까지, 직접 만든 서버의 요청 한 건을 따라갑니다.
@@ -19,7 +21,12 @@ description: '주소창에 슬래시 하나를 입력한 순간부터 HTML과 CS
 
 ## 1. 폴더를 나누고 서버 켜기
 
-주소창에 `http://127.0.0.1:3000/`만 입력했습니다. 그런데 화면에는 지구본과 ‘포트폴리오 불러오기’ 링크가 나옵니다. 브라우저가 우리 컴퓨터의 어느 폴더를 열어야 할지 어떻게 알았을까요?
+주소창에 `http://127.0.0.1:3000/`만 입력했습니다. 그런데 화면에는 지구본과 ‘(준비중입니다)’ 링크가 나옵니다. 브라우저가 우리 컴퓨터의 어느 폴더를 열어야 할지 어떻게 알았을까요?
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1024}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/gate.jpg"} width={1024} height={600} alt="별이 있는 밤하늘에 점으로 만든 구체와 입장 링크가 놓인 화면" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>로컬 서버의 첫 화면입니다. HTML은 링크와 그림을 그릴 자리를 만들고, CSS가 밤하늘을, 자바스크립트가 구체를 그립니다.</figcaption>
+</figure>
 
 ### 두 프로그램과 세 곳의 파일
 
@@ -88,6 +95,15 @@ server.listen(3000, "127.0.0.1");
 </Callout>
 
 ## 2. 주소와 파일을 Map으로 연결하기
+
+현재 `server.mjs`에는 같은 본문으로 가는 주소가 두 개 있습니다.
+
+```js filename="server.mjs · routes 발췌"
+["/portfolio", ["./public/portfolio.html", "text/html; charset=utf-8"]],
+["/portfolio.html", ["./public/portfolio.html", "text/html; charset=utf-8"]],
+```
+
+첫 칸은 브라우저가 요청하는 경로이고 두 번째 칸은 서버가 읽을 파일과 응답 형식입니다. GitHub Pages에서는 이 Node.js 코드가 실행되지 않으므로 대문 링크에는 실제 파일을 가리키는 `./portfolio.html`을 씁니다.
 
 대문 HTML은 `public/index.html`에 있습니다. 그런데 브라우저에서 `/public/index.html`을 요청하면 이 서버는 404를 돌려줍니다. 파일이 있어도 주소 표에 그 이름이 없기 때문입니다.
 
@@ -160,6 +176,19 @@ $routes->get('portfolio', 'Portfolio::index');
 </Callout>
 
 ## 3. 파일을 읽고 브라우저에 응답하기
+
+실제 서버에 세 주소를 요청한 결과입니다. 브라우저 개발자 도구의 Network 탭에서 요청을 선택하면 같은 상태 코드와 응답 형식을 볼 수 있습니다.
+
+| 요청 | 상태 | 응답 본문 또는 형식 |
+| --- | --- | --- |
+| `/` | 200 | `text/html; charset=utf-8` |
+| `/css/style.css` | 200 | `text/css; charset=utf-8` |
+| `/missing` | 404 | `Not found` |
+
+<figure style={{margin: "1.25rem auto", maxWidth: 230}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/project-scenes/result.jpg"} width={230} height={65} alt="흰 화면 왼쪽 위에 Not found라고 적힌 응답" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>등록하지 않은 /missing 요청입니다. 404는 상태 코드이고 화면의 두 단어는 서버가 보낸 본문입니다.</figcaption>
+</figure>
 
 대문 글자는 보이는데 배경이 흰색이라면 어디부터 볼까요? 브라우저가 CSS를 요청했는지, 서버가 올바른 내용과 형식으로 응답했는지 차례로 확인할 수 있습니다.
 

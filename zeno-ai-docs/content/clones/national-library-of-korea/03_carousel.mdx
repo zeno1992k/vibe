@@ -4,6 +4,8 @@ sidebarTitle: '3편 - 무한 캐러셀과 접근성'
 description: '끝에서 처음으로 이어지는 배너를 만들고 자동 재생, 터치, 키보드 조작과 빌드 결과를 확인합니다.'
 ---
 
+import Image from "next/image"
+
 **국립중앙도서관 · 3편**
 
 배너가 두 장뿐인데 마지막 장에서 ‘다음’을 눌러도 같은 방향으로 한 칸만 움직입니다. 트랙의 양끝에 복제본을 놓고, 이동이 끝나면 같은 그림이 있는 원본 위치로 옮긴 결과입니다. 이 구조에 재생을 멈추는 버튼과 키보드·터치 조작을 연결했습니다.
@@ -24,11 +26,70 @@ description: '끝에서 처음으로 이어지는 배너를 만들고 자동 재
 
 Vanilla 프로젝트의 `components/carousel/carousel.html`에는 배너가 지나가는 `.carousel-track`과 한 장의 틀인 `template`이 있습니다. `carousel.js`가 `data/carousel.js`의 항목마다 틀을 복제해 링크, 그림 주소와 크기, 대체 텍스트를 넣습니다. `main.js`에 등록된 `AppCarousel`이 페이지의 `<app-carousel>`을 초기화합니다.
 
+<figure style={{margin: "1.25rem auto", maxWidth: 1366}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/desktop.jpg"} width={1366} height={496} alt="가로로 긴 K-컬처 배너 왼쪽에는 행사 안내, 오른쪽에는 도형이 배치된 화면" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>PC · 1366px에서 본 첫 배너입니다. 양쪽 화살표와 아래의 1 / 2 표시를 확인하세요.</figcaption>
+</figure>
+
+```html filename="components/carousel/carousel.html"
+<picture>
+  <source media="(max-width:48rem)">
+  <img alt="">
+</picture>
+```
+
+이 틀에는 아직 그림 주소가 없습니다. 아래 두 줄에서 각 배너의 모바일용 주소와 PC용 주소를 서로 다른 자리에 채웁니다.
+
+```js filename="components/carousel/carousel.js"
+source.srcset = mobile.src;
+source.width = mobile.width;
+source.height = mobile.height;
+
+// pc 이미지
+img.src = pc.src;
+```
+
+
 `<picture>` 안의 `<source media="(max-width:48rem)">`는 좁은 화면용 그림을 고릅니다. 나머지 화면에서는 `<img>`에 지정한 PC용 그림을 사용합니다. 그림에 담긴 행사 시간, 기간, 장소와 신청 방법은 해당 배너의 `alt`에 정리했습니다. 그림이 링크 안에 있으므로 이 텍스트는 링크 이름으로도 쓰입니다.
+
+<figure style={{margin: "1.25rem auto", maxWidth: 390}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/phone.jpg"} width={585} height={663} alt="세로로 긴 모바일 K-컬처 배너의 행사 안내 아래로 내려간 도형" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>모바일 · 390px에서 같은 1번 배너를 열었습니다. 글자와 도형의 배치가 달라집니다.</figcaption>
+</figure>
 
 ## 2. 마지막 배너에서 처음으로 돌아가기
 
 트랙은 슬라이드를 가로로 나열한 묶음입니다. 원본 1·2 앞에 2의 복제본을, 뒤에 1의 복제본을 붙입니다. 트랙의 기준 폭이 화면에 보이는 한 칸과 같으므로 `translateX(-200%)`는 트랙을 왼쪽으로 두 칸 옮깁니다. 처음에는 인덱스 `1`의 원본 1이 보입니다.
+
+<figure style={{margin: "1.25rem auto", maxWidth: 1366}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/wrap.jpg"} width={1366} height={441} alt="왼쪽에 두 번째 게임 전시 배너의 뒷부분, 오른쪽에 첫 번째 K-컬처 배너의 복제본이 보이는 순간" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>2번에서 다음을 누른 직후입니다. 화면 오른쪽에서 1번 그림이 들어옵니다.</figcaption>
+</figure>
+
+```js filename="components/carousel/carousel.js"
+const { track, slides, currentIndex, } = this;
+track.style.transform = `translateX(-${currentIndex * 100}%)`;
+```
+
+여기서 100%는 트랙 한 칸의 너비입니다. 2번에서 다음을 누르면 인덱스가 2에서 3으로 바뀌어 이동량도 −200%에서 −300%로 바뀝니다. 아래 코드는 도착한 칸이 복제본이면 같은 그림의 원본 번호로 되돌립니다.
+
+```js filename="components/carousel/carousel.js"
+finishMove() {
+  const { slides, currentIndex } = this;
+
+  this.isMoving = false;
+
+  if (currentIndex === 0)
+    { this.currentIndex = slides.length; }
+  else if (currentIndex === slides.length + 1)
+    { this.currentIndex = 1; }
+  else
+    { return; }
+
+  this.jumpToSlide();
+}
+```
+
 
 <StepTrace title="마지막 장에서 다음 버튼을 눌렀을 때" steps={[
   ["출발", "인덱스 2 · 원본 2", "원본 두 장 중 마지막 장을 보고 있습니다."],
@@ -45,6 +106,22 @@ Vanilla 프로젝트의 `components/carousel/carousel.html`에는 배너가 지�
 
 페이지를 고르는 작은 버튼을 **인디케이터**라고 부릅니다. 원본 두 장에 각각 하나씩 생성합니다. 트랙 인덱스가 `0`이면 실제 페이지는 마지막 번호 `2`, 인덱스가 `3`이면 첫 번호 `1`입니다. 이 페이지 번호로 카운터와 버튼의 `aria-current`를 함께 갱신합니다.
 
+<figure style={{margin: "1.25rem auto", maxWidth: 334}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/second.jpg"} width={334} height={50} alt="두 번째 표시가 파란색으로 길어지고 카운터가 2 / 2로 바뀐 상태" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>오른쪽 표시와 숫자 2가 같은 배너를 가리킵니다.</figcaption>
+</figure>
+
+```js filename="components/carousel/carousel.js"
+let page = currentIndex;
+
+if (currentIndex === 0) page = slides.length;
+if (currentIndex === slides.length + 1) page = 1;
+
+current.textContent = page;
+```
+
+원본만 모은 `slides`의 길이는 2입니다. 그래서 앞 절의 복제 위치 3은 `2 + 1`에 해당해 표시값만 1로 바뀝니다. 사용자는 3 / 2라는 숫자를 볼 일이 없습니다.
+
 초기에는 `moveSlide()`에서 `slides`를 꺼내지 않았고, 카운터를 준비하기 전에 첫 슬라이드로 이동했습니다. 두 지점을 브라우저에서 임시 수정해 카운터와 현재 버튼이 함께 바뀌는 것을 확인한 뒤, 초기화 순서를 `cacheElements()` → `initSlides()` → `initPagination()` → 첫 위치 이동으로 정리했습니다.
 
 인디케이터를 누르면 버튼의 최소 너비는 애니메이션으로 바뀌고 표시를 그리는 `::before`는 즉시 넓어졌습니다. 이 시점 차이로 버튼 묶음의 폭이 `97 → 102 → 97px`로 흔들렸습니다. 인디케이터에 `transition: none`을 적용해 묶음의 폭이 `97px`에 유지되는 것을 확인했습니다. 슬라이드 트랙의 이동 전환은 계속 사용합니다.
@@ -52,6 +129,34 @@ Vanilla 프로젝트의 `components/carousel/carousel.html`에는 배너가 지�
 ## 4. 자동 재생과 모션 감소 처리하기
 
 ### 멈추기 전의 재생 상태를 기억합니다
+
+<figure style={{margin: "1.25rem auto", maxWidth: 334}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/playing.jpg"} width={334} height={50} alt="1번 배너가 자동 재생 중이라 일시정지 아이콘이 보이는 조작부" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>재생 중 · 오른쪽 두 줄은 누르면 멈춘다는 뜻입니다.</figcaption>
+</figure>
+
+```js filename="components/carousel/carousel.js"
+this.timerId = setInterval(this.handleNext, this.interval);
+
+this.toggleIcon.className = "svg-icon ico-swiper-stop";
+this.toggleButton.setAttribute("aria-label", "자동 재생 일시정지");
+this.counter.setAttribute("aria-live", "off");
+```
+
+<figure style={{margin: "1.25rem auto", maxWidth: 334}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/paused.jpg"} width={334} height={50} alt="같은 1번에서 멈춘 뒤 삼각형 재생 아이콘으로 바뀐 조작부" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>배너에 마우스를 올린 뒤 · 번호는 그대로이고 버튼이 재생으로 바뀝니다.</figcaption>
+</figure>
+
+```js filename="components/carousel/carousel.js"
+clearInterval(this.timerId);
+this.timerId = null;
+
+this.toggleIcon.className = "svg-icon ico-swiper-play";
+this.toggleButton.setAttribute("aria-label", "자동 재생 시작");
+this.counter.setAttribute("aria-live", "polite");
+```
+
 
 `setInterval`은 3초마다 다음 슬라이드로 이동할 기회를 만들고, `timerId`는 반복을 멈추는 데 쓰는 값입니다. 값이 이미 있으면 반복을 추가로 만들지 않습니다. 배너에 마우스를 올리면 재생 여부를 기억한 뒤 멈추고, 나갈 때는 진입 전에 재생 중이었을 경우에만 재개합니다. 키보드 초점이 들어오면 재생을 멈추고 예약된 호버 재개도 취소합니다.
 
@@ -67,11 +172,47 @@ Vanilla 프로젝트의 `components/carousel/carousel.html`에는 배너가 지�
 
 한 손가락을 댔을 때 좌표를 저장하고, 뗐을 때 끝 좌표에서 시작 좌표를 뺍니다. 가로 이동이 50px 이상이면서 세로 이동보다 클 때만 슬라이드를 넘깁니다. 가로 좌표가 `250 → 170`이고 세로 이동이 `10px`이면 `diffX`가 `-80`이므로 다음 장으로 이동합니다.
 
+
+```js filename="components/carousel/carousel.js"
+const diffX = clientX - touchStart.clientX;
+const diffY = clientY - touchStart.clientY;
+
+if (Math.abs(diffX) < 50) return;
+if (Math.abs(diffX) <= Math.abs(diffY)) return;
+
+if (diffX < 0) this.handleNext();
+else this.handlePrev();
+```
+
+`Math.abs()`는 방향을 나타내는 부호를 떼고 거리만 비교합니다. 80은 50보다 크고 세로 거리 10보다도 크므로 두 번의 `return`을 모두 지나갑니다. 마지막에는 부호가 있는 원래 값 −80을 사용해 `handleNext()`를 실행합니다.
+
+<figure style={{margin: "1.25rem auto", maxWidth: 390}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/swipe.jpg"} width={585} height={663} alt="모바일에서 한국 게임 전시 배너로 넘어가 2 / 2가 표시된 모습" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>390px 터치 모사 · 1절의 첫 화면에서 왼쪽으로 밀어 두 번째 배너에 도착했습니다.</figcaption>
+</figure>
+
 누르는 동안 자동 재생을 멈추고, 터치 종료와 취소를 `finishTouch()`에서 정리합니다. 손가락이 모두 떨어진 뒤 터치 전에 재생 중이었던 경우에만 재개합니다. Chromium의 390px 터치 모사에서 좌우 이동, 20px의 짧은 움직임 무시, 세로 이동 무시와 취소 후 복구를 확인했습니다.
 
 ## 6. 개발 서버와 빌드 결과 비교하기
 
 개발 서버에서는 스크립트가 빈 트랙에 원본과 복제본을 만듭니다. 미리보기용 `dist/index.html`에는 빌드 때 렌더링한 슬라이드와 인디케이터가 들어 있습니다. 스크립트는 기존 자식과 복제본을 확인한 뒤 필요한 경우에만 생성합니다. 저장된 HTML에 스크립트가 연결된 뒤에도 원본과 인디케이터가 각각 두 개로 유지됐습니다.
+
+<figure style={{margin: "1.25rem auto", maxWidth: 334}}>
+  <Image src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/library-carousel/built.jpg"} width={334} height={50} alt="자바스크립트 실행을 차단한 상태에서도 보이는 두 개의 표시와 1 / 2 카운터" style={{width: "100%", height: "auto"}} />
+  <figcaption style={{fontSize: "0.9rem", lineHeight: 1.6, marginTop: "0.5rem"}}>빌드한 HTML을 스크립트 없이 연 화면입니다. 버튼이 그려져 있어도 아직 클릭으로 이동할 수는 없습니다.</figcaption>
+</figure>
+
+```js filename="components/carousel/carousel.js"
+if(!track.children.length) this.renderSlides();
+
+// 원본 슬라이드 저장
+this.slides = track.querySelectorAll(".carousel-slide:not(.is-clone)");
+
+// 무한 루프용 복제본 생성
+if (!track.querySelector(".is-clone")) this.createClones();
+```
+
+`children.length`는 트랙 안에 이미 들어 있는 요소 수입니다. 0이면 앞의 `!` 때문에 첫 조건이 참이 되어 배너를 만듭니다. 빌드 파일에 이미 배너가 있으면 이 단계를 건너뜁니다. 이어서 복제본이 있는지도 따로 확인합니다.
 
 | 확인 환경 | 작업 기록에서 확인한 결과 |
 | --- | --- |
