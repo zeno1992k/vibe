@@ -2,7 +2,7 @@ import { cpSync, existsSync, globSync, mkdirSync, readFileSync, writeFileSync } 
 import { dirname, join } from 'node:path'
 
 // 저장소 루트에서 실행한다. 공개할 프로젝트의 빌드 결과만 모은다.
-const projects = { 'zeno-ai-docs': 'zeno-ai-docs/out' }
+const projects = { 'zeno-ai-docs': '01-zeno-ai-docs/out' }
 const site = '_site'
 mkdirSync(site)
 

@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'README.md'
-      - 'zeno-ai-docs/**'
+      - '01-zeno-ai-docs/**'
       - '.github/pages/**'
       - '.github/workflows/docs-pages.yml'
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: zeno-ai-docs
+        working-directory: 01-zeno-ai-docs
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: zeno-ai-docs/package-lock.json
+          cache-dependency-path: 01-zeno-ai-docs/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run build
